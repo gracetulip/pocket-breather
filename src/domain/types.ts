@@ -60,8 +60,17 @@ export interface Draw {
   readonly drawnAt: number
 }
 
+export interface StorageAdapter {
+  getItem(key: string): string | null
+  setItem(key: string, value: string): void
+}
+
+export type ShuffleBagMap = Partial<Record<FatigueState, readonly string[]>>
+
 export interface DrawEngineState {
   readonly activeDraw: Draw | null
+  readonly shuffleBags?: ShuffleBagMap
+  readonly lastCardByState?: Partial<Record<FatigueState, string>>
 }
 
 export type EngineClock = () => number
@@ -69,4 +78,5 @@ export type EngineClock = () => number
 export interface DrawOptions {
   readonly now?: EngineClock
   readonly random?: () => number
+  readonly storage?: StorageAdapter | null
 }
