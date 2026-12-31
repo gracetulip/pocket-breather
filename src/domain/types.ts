@@ -69,4 +69,5 @@ export type EngineClock = () => number
 export interface DrawOptions {
   readonly now?: EngineClock
   readonly random?: () => number
+  readonly isLowBatteryDowngraded?: boolean
 }
