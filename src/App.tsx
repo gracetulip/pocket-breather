@@ -13,14 +13,19 @@ import {
   FATIGUE_STATE_META,
   LOW_BATTERY_AUTO_ARCHIVE_FADE_MS,
   SEED_DECK,
+  buildCleanUrlWithoutState,
   createInitialState,
   dismissDraw,
   loadSessionState,
+  parseDeepLinkFatigueState,
   quietlySkip,
+  readShuffleBags,
   recordSessionActivity,
   recordSessionDraw,
+  saveSessionState,
   startDraw,
   switchFatigueState,
+  writeShuffleBags,
   type DrawEngineState,
   type FatigueState,
   type SessionState,
@@ -48,6 +53,58 @@ function getBrowserStorage(): StorageAdapter | null {
   }
 }
 
+interface BootState {
+  readonly engineState: DrawEngineState
+  readonly session: SessionState | null
+  readonly cleanUrl: string | null
+}
+
+function createInitialBootState(): BootState {
+  if (typeof window === 'undefined') {
+    return {
+      engineState: createInitialState(),
+      session: null,
+      cleanUrl: null,
+    }
+  }
+  const deepLinkState = parseDeepLinkFatigueState(window.location.search)
+  if (deepLinkState === null) {
+    return {
+      engineState: createInitialState(),
+      session: null,
+      cleanUrl: null,
+    }
+  }
+
+  const now = Date.now()
+  const storage = getBrowserStorage()
+  const currentSession = loadSessionState(storage)
+  const { session, isLowBatteryDowngraded } = recordSessionDraw(
+    currentSession,
+    deepLinkState,
+    now,
+    null,
+  )
+  const initialBags = readShuffleBags(storage)
+  const engineState = startDraw(
+    { ...createInitialState(), shuffleBags: initialBags },
+    deepLinkState,
+    SEED_DECK,
+    {
+      now: () => now,
+      storage: null,
+      isLowBatteryDowngraded,
+    },
+  )
+  const cleanUrl = buildCleanUrlWithoutState(
+    window.location.pathname,
+    window.location.search,
+    window.location.hash,
+  )
+
+  return { engineState, session, cleanUrl }
+}
+
 export default function App() {
   const { canInstall, promptInstall } = useInstallPrompt()
   const {
@@ -56,11 +113,13 @@ export default function App() {
     selectCadence: handleSelectSoftCueCadence,
     resetOnDismiss: resetSoftCueOnDismiss,
   } = useSoftCue()
-  const [engineState, setEngineState] =
-    useState<DrawEngineState>(createInitialState)
+  const [initialBoot] = useState<BootState>(createInitialBootState)
+  const [engineState, setEngineState] = useState<DrawEngineState>(
+    initialBoot.engineState,
+  )
   const [isDismissing, setIsDismissing] = useState(false)
   const dismissTimerRef = useRef<number | null>(null)
-  const sessionRef = useRef<SessionState | null>(null)
+  const sessionRef = useRef<SessionState | null>(initialBoot.session)
 
   const clearDismissTimer = useCallback(() => {
     if (dismissTimerRef.current !== null) {
@@ -70,6 +129,28 @@ export default function App() {
   }, [])
 
   useEffect(() => clearDismissTimer, [clearDismissTimer])
+
+  useEffect(() => {
+    if (typeof window === 'undefined' || initialBoot.cleanUrl === null) {
+      return
+    }
+    const storage = getBrowserStorage()
+    if (initialBoot.session !== null) {
+      saveSessionState(initialBoot.session, storage)
+    }
+    if (initialBoot.engineState.shuffleBags !== undefined) {
+      writeShuffleBags(initialBoot.engineState.shuffleBags, storage)
+    }
+    try {
+      window.history.replaceState(
+        window.history.state,
+        '',
+        initialBoot.cleanUrl,
+      )
+    } catch {
+      // Ignore History API errors in restricted environments.
+    }
+  }, [initialBoot])
 
   const beginDismissTransition = useCallback(() => {
     if (prefersReducedMotion()) {
