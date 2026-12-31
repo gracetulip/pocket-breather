@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { CozyDoodle } from './components/CozyDoodle'
 import { PwaUpdatePrompt } from './components/PwaUpdatePrompt'
+import { SoftCueToggle } from './components/SoftCueToggle'
 import {
   FATIGUE_STATES,
   FATIGUE_STATE_META,
@@ -12,6 +13,7 @@ import {
   type FatigueState,
 } from './domain'
 import { useInstallPrompt } from './hooks/useInstallPrompt'
+import { useSoftCue } from './hooks/useSoftCue'
 
 const DISMISS_FADE_MS = 300
 
@@ -24,6 +26,12 @@ function prefersReducedMotion(): boolean {
 
 export default function App() {
   const { canInstall, promptInstall } = useInstallPrompt()
+  const {
+    cadence: softCueCadence,
+    isReady: isSoftCueReady,
+    selectCadence: handleSelectSoftCueCadence,
+    resetOnDismiss: resetSoftCueOnDismiss,
+  } = useSoftCue()
   const [engineState, setEngineState] =
     useState<DrawEngineState>(createInitialState)
   const [isDismissing, setIsDismissing] = useState(false)
@@ -52,6 +60,8 @@ export default function App() {
       return
     }
 
+    resetSoftCueOnDismiss()
+
     if (prefersReducedMotion()) {
       clearDismissTimer()
       setEngineState((prev) => dismissDraw(prev))
@@ -65,13 +75,22 @@ export default function App() {
       setEngineState((prev) => dismissDraw(prev))
       setIsDismissing(false)
     }, DISMISS_FADE_MS)
-  }, [clearDismissTimer, engineState.activeDraw, isDismissing])
+  }, [
+    clearDismissTimer,
+    engineState.activeDraw,
+    isDismissing,
+    resetSoftCueOnDismiss,
+  ])
 
   const activeDraw = engineState.activeDraw
   const activeMeta = activeDraw ? FATIGUE_STATE_META[activeDraw.state] : null
+  const showSoftCueGlow = activeDraw === null && isSoftCueReady
 
   return (
-    <div className="breather-shell">
+    <div
+      className="breather-shell"
+      data-soft-cue-ready={showSoftCueGlow ? 'true' : undefined}
+    >
       <header className="breather-header">
         <h1 className="breather-title">Pocket Breather</h1>
         <p className="breather-subtitle">
@@ -144,6 +163,12 @@ export default function App() {
                 )
               })}
             </div>
+
+            <SoftCueToggle
+              cadence={softCueCadence}
+              isReady={isSoftCueReady}
+              onSelectCadence={handleSelectSoftCueCadence}
+            />
           </section>
         )}
       </main>
