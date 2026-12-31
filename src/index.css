@@ -318,13 +318,30 @@ button {
   );
 }
 
+.break-card[data-fatigue-state='low_battery'] {
+  background-color: color-mix(
+    in srgb,
+    var(--bg-card),
+    var(--state-fade-target) calc(var(--lb-paper-tint, 0) * 100%)
+  );
+  transition: opacity var(--dismiss-duration) ease,
+    transform var(--dismiss-duration) var(--ease-soft),
+    background-color 220ms linear;
+}
+
 .break-card[data-fatigue-state='low_battery']::before {
   background: linear-gradient(
     90deg,
     var(--state-fill) 0%,
-    var(--state-accent) 72%,
+    var(--state-accent) 68%,
     var(--state-accent-secondary) 100%
   );
+  opacity: var(--lb-saturation, 1);
+}
+
+.break-card[data-fatigue-state='low_battery'][data-downgraded='true']::before {
+  background: var(--state-fill);
+  opacity: 1;
 }
 
 .break-card--dismissing {
@@ -347,6 +364,7 @@ button {
 }
 
 .break-card-doodle-wrap {
+  position: relative;
   width: 88px;
   height: 88px;
   border-radius: 26px;
@@ -355,6 +373,23 @@ button {
   display: inline-flex;
   align-items: center;
   justify-content: center;
+}
+
+.break-card[data-fatigue-state='low_battery']:not([data-downgraded='true'])
+  .break-card-doodle-wrap {
+  animation: low-battery-micro-bounce 1400ms var(--ease-soft) 1;
+  box-shadow: 0 0 0 3px
+      color-mix(
+        in srgb,
+        var(--state-accent) calc(var(--lb-saturation, 1) * 28%),
+        transparent
+      ),
+    0 6px 18px
+      color-mix(
+        in srgb,
+        var(--state-accent-secondary) calc(var(--lb-saturation, 1) * 20%),
+        transparent
+      );
 }
 
 .break-card-text {
@@ -370,6 +405,17 @@ button {
   margin: 0;
   font-size: 0.84rem;
   color: var(--ink-secondary);
+}
+
+.break-card-fade-cue {
+  margin: -8px 0 0;
+  padding: 6px 14px;
+  border-radius: 999px;
+  background-color: var(--state-fade-target);
+  border: 1px solid var(--border-warm);
+  font-size: 0.8rem;
+  color: var(--ink-secondary);
+  line-height: 1.4;
 }
 
 .break-card-actions {
@@ -536,6 +582,21 @@ button {
   }
 }
 
+@keyframes low-battery-micro-bounce {
+  0% {
+    transform: scale(0.96) translateY(4px);
+  }
+  42% {
+    transform: scale(1.035) translateY(-2px);
+  }
+  74% {
+    transform: scale(0.992) translateY(0.5px);
+  }
+  100% {
+    transform: scale(1) translateY(0);
+  }
+}
+
 /* Soft Cue cadence control & subtle warm edge glow */
 .breather-shell[data-soft-cue-ready='true']::after {
   content: '';
@@ -665,6 +726,8 @@ button {
 
 @media (prefers-reduced-motion: reduce) {
   .break-card,
+  .break-card[data-fatigue-state='low_battery']:not([data-downgraded='true'])
+    .break-card-doodle-wrap,
   .state-pill,
   .state-switcher-pill,
   .btn,

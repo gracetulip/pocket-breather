@@ -40,7 +40,8 @@ export function startDraw(
     card,
     skipCount: 0,
     isFreePassFallback: false,
-    isLowBatteryDowngraded: false,
+    isLowBatteryDowngraded:
+      state === 'low_battery' ? Boolean(options.isLowBatteryDowngraded) : false,
     drawnAt: now(),
   }
 

@@ -79,4 +79,5 @@ export interface DrawOptions {
   readonly now?: EngineClock
   readonly random?: () => number
   readonly storage?: StorageAdapter | null
+  readonly isLowBatteryDowngraded?: boolean
 }

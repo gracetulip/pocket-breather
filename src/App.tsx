@@ -1,24 +1,34 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+} from 'react'
 import { CozyDoodle } from './components/CozyDoodle'
 import { PwaUpdatePrompt } from './components/PwaUpdatePrompt'
 import { SoftCueToggle } from './components/SoftCueToggle'
 import {
   FATIGUE_STATES,
   FATIGUE_STATE_META,
+  LOW_BATTERY_AUTO_ARCHIVE_FADE_MS,
   SEED_DECK,
   createInitialState,
   dismissDraw,
+  loadSessionState,
   quietlySkip,
+  recordSessionActivity,
+  recordSessionDraw,
   startDraw,
   switchFatigueState,
   type DrawEngineState,
   type FatigueState,
+  type SessionState,
   type StorageAdapter,
 } from './domain'
 import { useInstallPrompt } from './hooks/useInstallPrompt'
+import { useLowBatteryFade } from './hooks/useLowBatteryFade'
 import { useSoftCue } from './hooks/useSoftCue'
-
-const DISMISS_FADE_MS = 300
 
 function prefersReducedMotion(): boolean {
   if (typeof window === 'undefined' || !('matchMedia' in window)) {
@@ -50,6 +60,7 @@ export default function App() {
     useState<DrawEngineState>(createInitialState)
   const [isDismissing, setIsDismissing] = useState(false)
   const dismissTimerRef = useRef<number | null>(null)
+  const sessionRef = useRef<SessionState | null>(null)
 
   const clearDismissTimer = useCallback(() => {
     if (dismissTimerRef.current !== null) {
@@ -60,45 +71,7 @@ export default function App() {
 
   useEffect(() => clearDismissTimer, [clearDismissTimer])
 
-  const handleSelectState = useCallback(
-    (state: FatigueState) => {
-      clearDismissTimer()
-      setIsDismissing(false)
-      const storage = getBrowserStorage()
-      setEngineState((prev) => startDraw(prev, state, SEED_DECK, { storage }))
-    },
-    [clearDismissTimer],
-  )
-
-  const handleSwitchState = useCallback(
-    (state: FatigueState) => {
-      if (isDismissing) {
-        return
-      }
-      clearDismissTimer()
-      const storage = getBrowserStorage()
-      setEngineState((prev) =>
-        switchFatigueState(prev, state, SEED_DECK, { storage }),
-      )
-    },
-    [clearDismissTimer, isDismissing],
-  )
-
-  const handleQuietlySkip = useCallback(() => {
-    if (engineState.activeDraw === null || isDismissing) {
-      return
-    }
-    const storage = getBrowserStorage()
-    setEngineState((prev) => quietlySkip(prev, SEED_DECK, { storage }))
-  }, [engineState.activeDraw, isDismissing])
-
-  const handleDismiss = useCallback(() => {
-    if (engineState.activeDraw === null || isDismissing) {
-      return
-    }
-
-    resetSoftCueOnDismiss()
-
+  const beginDismissTransition = useCallback(() => {
     if (prefersReducedMotion()) {
       clearDismissTimer()
       setEngineState((prev) => dismissDraw(prev))
@@ -111,17 +84,122 @@ export default function App() {
       dismissTimerRef.current = null
       setEngineState((prev) => dismissDraw(prev))
       setIsDismissing(false)
-    }, DISMISS_FADE_MS)
+    }, LOW_BATTERY_AUTO_ARCHIVE_FADE_MS)
+  }, [clearDismissTimer])
+
+  const handleSelectState = useCallback(
+    (state: FatigueState) => {
+      clearDismissTimer()
+      setIsDismissing(false)
+      const now = Date.now()
+      const storage = getBrowserStorage()
+      const currentSession = sessionRef.current ?? loadSessionState(storage)
+      const { session, isLowBatteryDowngraded } = recordSessionDraw(
+        currentSession,
+        state,
+        now,
+        storage,
+      )
+      sessionRef.current = session
+      setEngineState((prev) =>
+        startDraw(prev, state, SEED_DECK, {
+          now: () => now,
+          storage,
+          isLowBatteryDowngraded,
+        }),
+      )
+    },
+    [clearDismissTimer],
+  )
+
+  const handleSwitchState = useCallback(
+    (state: FatigueState) => {
+      if (isDismissing) {
+        return
+      }
+      const currentDraw = engineState.activeDraw
+      if (
+        currentDraw !== null &&
+        !currentDraw.isFreePassFallback &&
+        currentDraw.state === state
+      ) {
+        return
+      }
+      clearDismissTimer()
+      const now = Date.now()
+      const storage = getBrowserStorage()
+      const currentSession = sessionRef.current ?? loadSessionState(storage)
+      const { session, isLowBatteryDowngraded } = recordSessionDraw(
+        currentSession,
+        state,
+        now,
+        storage,
+      )
+      sessionRef.current = session
+      setEngineState((prev) =>
+        switchFatigueState(prev, state, SEED_DECK, {
+          now: () => now,
+          storage,
+          isLowBatteryDowngraded,
+        }),
+      )
+    },
+    [clearDismissTimer, engineState.activeDraw, isDismissing],
+  )
+
+  const handleQuietlySkip = useCallback(() => {
+    if (engineState.activeDraw === null || isDismissing) {
+      return
+    }
+    const now = Date.now()
+    const storage = getBrowserStorage()
+    const currentSession = sessionRef.current ?? loadSessionState(storage)
+    sessionRef.current = recordSessionActivity(currentSession, now, storage)
+    setEngineState((prev) =>
+      quietlySkip(prev, SEED_DECK, { now: () => now, storage }),
+    )
+  }, [engineState.activeDraw, isDismissing])
+
+  const handleDismiss = useCallback(() => {
+    if (engineState.activeDraw === null || isDismissing) {
+      return
+    }
+
+    const storage = getBrowserStorage()
+    const currentSession = sessionRef.current ?? loadSessionState(storage)
+    sessionRef.current = recordSessionActivity(
+      currentSession,
+      Date.now(),
+      storage,
+    )
+    resetSoftCueOnDismiss()
+    beginDismissTransition()
   }, [
-    clearDismissTimer,
+    beginDismissTransition,
     engineState.activeDraw,
     isDismissing,
     resetSoftCueOnDismiss,
   ])
 
+  const handleAutoArchive = useCallback(() => {
+    if (engineState.activeDraw === null || isDismissing) {
+      return
+    }
+    beginDismissTransition()
+  }, [beginDismissTransition, engineState.activeDraw, isDismissing])
+
   const activeDraw = engineState.activeDraw
   const activeMeta = activeDraw ? FATIGUE_STATE_META[activeDraw.state] : null
   const showSoftCueGlow = activeDraw === null && isSoftCueReady
+  const lowBatteryFade = useLowBatteryFade(activeDraw, handleAutoArchive)
+
+  const cardStyle: CSSProperties | undefined =
+    activeDraw?.state === 'low_battery'
+      ? ({
+          '--lb-saturation': lowBatteryFade.saturation.toFixed(3),
+          '--lb-paper-tint': lowBatteryFade.paperTintProgress.toFixed(3),
+        } as CSSProperties)
+      : undefined
 
   return (
     <div
@@ -169,6 +247,15 @@ export default function App() {
               data-free-pass-fallback={
                 activeDraw.isFreePassFallback ? 'true' : 'false'
               }
+              data-fade-phase={
+                activeDraw.state === 'low_battery'
+                  ? lowBatteryFade.phase
+                  : undefined
+              }
+              data-downgraded={
+                activeDraw.isLowBatteryDowngraded ? 'true' : undefined
+              }
+              style={cardStyle}
               aria-label={`${activeMeta.label} Break Card`}
             >
               <span className="break-card-badge">
@@ -190,6 +277,12 @@ export default function App() {
               <p className="break-card-meta">
                 About {activeDraw.card.duration_sec}s · zero pressure
               </p>
+
+              {lowBatteryFade.showDismissCue && (
+                <p className="break-card-fade-cue">
+                  Gently fading away soon — tap Done whenever you&apos;re ready.
+                </p>
+              )}
 
               <div
                 className={`break-card-actions${activeDraw.isFreePassFallback ? ' break-card-actions--single' : ''}`}
