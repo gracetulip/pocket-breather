@@ -15,12 +15,19 @@ import {
 import { createMemoryStorage } from './testHelpers'
 
 describe('Shuffle Bag', () => {
+  const brainFogIds = SEED_DECK.filter((card) => card.state === 'brain_fog').map(
+    (card) => card.id,
+  )
+  const boredFlatIds = SEED_DECK.filter(
+    (card) => card.state === 'bored_flat',
+  ).map((card) => card.id)
+
   it('draws every Break Card for a Fatigue State once before refilling and persists only unseen card IDs', () => {
     const storage = createMemoryStorage()
     const drawnIds: string[] = []
     let bags = undefined
 
-    for (let i = 0; i < 5; i += 1) {
+    for (let i = 0; i < brainFogIds.length; i += 1) {
       const result = drawCardFromShuffleBag('brain_fog', SEED_DECK, {
         storage,
         bags,
@@ -30,7 +37,7 @@ describe('Shuffle Bag', () => {
       bags = result.bags
     }
 
-    expect(drawnIds).toEqual(['bf-01', 'bf-02', 'bf-03', 'bf-04', 'bf-05'])
+    expect(drawnIds).toEqual(brainFogIds)
 
     const raw = storage.getItem(SHUFFLE_BAG_STORAGE_KEY)
     expect(raw).not.toBeNull()
@@ -43,9 +50,10 @@ describe('Shuffle Bag', () => {
     const storage = createMemoryStorage()
     let bags = undefined
     let lastCardId: string | undefined
+    const expectedLastId = brainFogIds[brainFogIds.length - 1]
 
-    // Exhaust all 5 brain_fog cards; the 5th card is bf-05.
-    for (let i = 0; i < 5; i += 1) {
+    // Exhaust all brain_fog cards; the final card is expectedLastId.
+    for (let i = 0; i < brainFogIds.length; i += 1) {
       const result = drawCardFromShuffleBag('brain_fog', SEED_DECK, {
         storage,
         bags,
@@ -55,10 +63,10 @@ describe('Shuffle Bag', () => {
       bags = result.bags
       lastCardId = result.card.id
     }
-    expect(lastCardId).toBe('bf-05')
+    expect(lastCardId).toBe(expectedLastId)
 
-    // Next draw refills silently; even with random() => 0.9999 (which would pick the last card bf-05),
-    // excludeCardId prevents an immediate back-to-back repeat while keeping bf-05 in the refilled bag.
+    // Next draw refills silently; even with random() => 0.9999 (which would pick expectedLastId),
+    // excludeCardId prevents an immediate back-to-back repeat while keeping expectedLastId in the refilled bag.
     const refilled = drawCardFromShuffleBag('brain_fog', SEED_DECK, {
       storage,
       bags,
@@ -66,9 +74,9 @@ describe('Shuffle Bag', () => {
       random: () => 0.9999,
     })
 
-    expect(refilled.card.id).not.toBe('bf-05')
-    expect(refilled.bags.brain_fog).toContain('bf-05')
-    expect(refilled.bags.brain_fog).toHaveLength(4)
+    expect(refilled.card.id).not.toBe(expectedLastId)
+    expect(refilled.bags.brain_fog).toContain(expectedLastId)
+    expect(refilled.bags.brain_fog).toHaveLength(brainFogIds.length - 1)
   })
 
   it('resumes from persisted unseen IDs across reloads and stores zero counts, timestamps, or history', () => {
@@ -78,19 +86,19 @@ describe('Shuffle Bag', () => {
       storage,
       random: () => 0,
     })
-    expect(first.card.id).toBe('fl-01')
+    expect(first.card.id).toBe(boredFlatIds[0])
 
     // Simulate reload: no in-memory bags passed, reads directly from storage
     const second = drawCardFromShuffleBag('bored_flat', SEED_DECK, {
       storage,
       random: () => 0,
     })
-    expect(second.card.id).toBe('fl-02')
+    expect(second.card.id).toBe(boredFlatIds[1])
 
     const raw = storage.getItem(SHUFFLE_BAG_STORAGE_KEY)!
     expect(raw).not.toMatch(/count|completed|history|timestamp|drawnAt|last/i)
     expect(JSON.parse(raw)).toEqual({
-      bored_flat: ['fl-03', 'fl-04', 'fl-05'],
+      bored_flat: boredFlatIds.slice(2),
     })
   })
 

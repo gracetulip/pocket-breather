@@ -57,11 +57,16 @@ describe('Fatigue State metadata and palettes', () => {
 })
 
 describe('Curated English seed deck', () => {
-  it('contains 27 unique Break Cards with >= 5 per Fatigue State and >= 25% Do Nothing share', () => {
-    expect(SEED_DECK).toHaveLength(27)
+  it('contains 320 unique Break Cards with >= 60 per Fatigue State and >= 25% Do Nothing share', () => {
+    expect(SEED_DECK).toHaveLength(320)
 
     const ids = new Set(SEED_DECK.map((card) => card.id))
-    expect(ids.size).toBe(27)
+    expect(ids.size).toBe(320)
+
+    const uniqueTexts = new Set(
+      SEED_DECK.map((card) => card.text.trim().toLowerCase()),
+    )
+    expect(uniqueTexts.size).toBe(320)
 
     const counts = new Map<string, number>()
     for (const card of SEED_DECK) {
@@ -69,11 +74,11 @@ describe('Curated English seed deck', () => {
     }
 
     for (const state of FATIGUE_STATES) {
-      expect(counts.get(state) ?? 0).toBeGreaterThanOrEqual(5)
+      expect(counts.get(state) ?? 0).toBeGreaterThanOrEqual(60)
     }
 
     const doNothingCount = counts.get('do_nothing') ?? 0
-    expect(doNothingCount).toBe(7)
+    expect(doNothingCount).toBe(80)
     expect(doNothingCount / SEED_DECK.length).toBeGreaterThanOrEqual(0.25)
   })
 
@@ -130,12 +135,12 @@ describe('Curated English seed deck', () => {
     }
   })
 
-  it('guarantees at least 3 genuinely invisible desk_stealth cards per Fatigue State and excludes visibly noticeable motions', () => {
+  it('guarantees at least 30 genuinely invisible desk_stealth cards per Fatigue State and excludes visibly noticeable motions', () => {
     for (const state of FATIGUE_STATES) {
       const deskStealthCards = SEED_DECK.filter(
         (card) => card.state === state && card.scenes.includes('desk_stealth'),
       )
-      expect(deskStealthCards.length).toBeGreaterThanOrEqual(3)
+      expect(deskStealthCards.length).toBeGreaterThanOrEqual(30)
     }
 
     const noticeableIds = ['bf-05', 'lb-03', 'lb-04']
@@ -150,7 +155,7 @@ describe('Curated English seed deck', () => {
     const doNothingCards = SEED_DECK.filter(
       (card) => card.state === 'do_nothing',
     )
-    expect(doNothingCards.length).toBeGreaterThanOrEqual(7)
+    expect(doNothingCards.length).toBe(80)
 
     for (const card of doNothingCards) {
       const words = card.text.trim().split(/\s+/)
