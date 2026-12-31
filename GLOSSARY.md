@@ -11,7 +11,7 @@ One of five emotional or physical entry points (`Brain Fog`, `A Bit Lonely`, `Bo
 _Avoid_: Mood, category, tag, mode
 
 **Break Card**:
-A single ephemeral, low-friction micro-break prompt designed to be completed or dismissed in roughly 30–90 seconds with zero social pressure.
+A single ephemeral, low-friction micro-break prompt designed to last roughly 30–60 seconds with zero social pressure before ending in a gentle **Dissolve** back to the **Fatigue State** selector.
 _Avoid_: Task, activity, tip, exercise, quest
 
 **Context Slice**:
@@ -21,15 +21,19 @@ _Avoid_: Scene, scenario, location, profile
 ### Draw & Guardrail Mechanics
 
 **Draw**:
-A single attempt to find a **Break Card** for a chosen **Fatigue State**, permitting up to two **Quietly Skip** rerolls before resolving into a **Free Pass Fallback** or dismissal.
+A single attempt to find a **Break Card** for a chosen **Fatigue State**, permitting up to two **Skips** before resolving into a **Free Pass Fallback** or a natural **Dissolve**.
 _Avoid_: Spin, roll, pull, round
 
-**Quietly Skip**:
-A guilt-free reroll of the current **Break Card** within a **Draw** that carries no penalty or failure state.
-_Avoid_: Reject, fail, pass, reroll
+**Skip**:
+A guilt-free swap of the current **Break Card** within a **Draw** that carries no penalty or failure state.
+_Avoid_: Reject, fail, pass, reroll, quietly skip
+
+**Dissolve**:
+The slow, automatic fade-out of a **Break Card** once its duration elapses, returning calmly to the **Fatigue State** selector without requiring a manual completion tap.
+_Avoid_: Timeout, expiration, auto-close, dismiss
 
 **Free Pass Fallback**:
-The third-attempt **Break Card** surfaced when a **Draw** reaches its **Quietly Skip** cap, pulled from `Do Nothing` as an unconditional free pass with dismissal as its only action.
+The third-attempt **Break Card** surfaced when a **Draw** reaches its **Skip** cap, pulled from `Do Nothing` as an unconditional free pass with no **Skip** button that ends naturally via **Dissolve**.
 _Avoid_: Fallback card, mercy card, timeout card, slacking fallback
 
 **Session**:

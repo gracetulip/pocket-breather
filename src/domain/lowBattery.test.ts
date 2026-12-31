@@ -148,6 +148,23 @@ describe('Low Battery timestamp fade state machine', () => {
     expect(at60s.phase).toBe('archiving')
     expect(at60s.shouldAutoArchive).toBe(true)
   })
+
+  it('scales fade boundaries proportionally to the Break Card duration_sec', () => {
+    const draw = {
+      state: 'low_battery' as const,
+      drawnAt: 10_000,
+      isLowBatteryDowngraded: false,
+      card: { duration_sec: 30 },
+    }
+
+    // 30s card: full 0–4s, easing 4–15s, fading 15–30s, archiving >= 30s
+    expect(evaluateLowBatteryFade(draw, 13_999).phase).toBe('full')
+    expect(evaluateLowBatteryFade(draw, 14_000).phase).toBe('easing')
+    const atHalf = evaluateLowBatteryFade(draw, 25_000)
+    expect(atHalf.phase).toBe('fading')
+    expect(atHalf.saturation).toBeCloseTo(0.6, 5)
+    expect(evaluateLowBatteryFade(draw, 40_000).phase).toBe('archiving')
+  })
 })
 
 describe('Session tracking and Low Battery Downgrade', () => {

@@ -16,6 +16,7 @@ import {
   startDraw,
   switchFatigueState,
   writeShuffleBags,
+  type CardDissolveSnapshot,
   type Draw,
   type DrawEngineState,
   type DrawOptions,
@@ -23,7 +24,7 @@ import {
   type LowBatteryFadeSnapshot,
   type SessionState,
 } from '../domain'
-import { useLowBatteryFade } from './useLowBatteryFade'
+import { useBreakCardLifecycle } from './useBreakCardLifecycle'
 
 function prefersReducedMotion(): boolean {
   if (typeof window === 'undefined' || !('matchMedia' in window)) {
@@ -86,38 +87,39 @@ function createInitialBootState(): BootState {
 }
 
 export interface UsePocketBreatherOptions {
-  readonly onDismiss?: () => void
+  readonly onComplete?: () => void
 }
 
 export interface UsePocketBreatherResult {
   readonly activeDraw: Draw | null
-  readonly isDismissing: boolean
+  readonly isExitingEarly: boolean
+  readonly cardDissolve: CardDissolveSnapshot
   readonly lowBatteryFade: LowBatteryFadeSnapshot
   readonly handleSelectState: (state: FatigueState) => void
   readonly handleSwitchState: (state: FatigueState) => void
-  readonly handleQuietlySkip: () => void
-  readonly handleDismiss: () => void
+  readonly handleSkip: () => void
+  readonly handleEarlyExit: () => void
 }
 
 export function usePocketBreather({
-  onDismiss,
+  onComplete,
 }: UsePocketBreatherOptions = {}): UsePocketBreatherResult {
   const [initialBoot] = useState<BootState>(createInitialBootState)
   const [engineState, setEngineState] = useState<DrawEngineState>(
     initialBoot.engineState,
   )
-  const [isDismissing, setIsDismissing] = useState(false)
-  const dismissTimerRef = useRef<number | null>(null)
+  const [isExitingEarly, setIsExitingEarly] = useState(false)
+  const exitTimerRef = useRef<number | null>(null)
   const sessionRef = useRef<SessionState | null>(initialBoot.session)
 
-  const clearDismissTimer = useCallback(() => {
-    if (dismissTimerRef.current !== null) {
-      window.clearTimeout(dismissTimerRef.current)
-      dismissTimerRef.current = null
+  const clearExitTimer = useCallback(() => {
+    if (exitTimerRef.current !== null) {
+      window.clearTimeout(exitTimerRef.current)
+      exitTimerRef.current = null
     }
   }, [])
 
-  useEffect(() => clearDismissTimer, [clearDismissTimer])
+  useEffect(() => clearExitTimer, [clearExitTimer])
 
   useEffect(() => {
     if (typeof window === 'undefined' || initialBoot.cleanUrl === null) {
@@ -141,21 +143,16 @@ export function usePocketBreather({
     }
   }, [initialBoot])
 
-  const beginDismissTransition = useCallback(() => {
-    if (prefersReducedMotion()) {
-      clearDismissTimer()
-      setEngineState((prev) => dismissDraw(prev))
-      return
-    }
-
-    setIsDismissing(true)
-    clearDismissTimer()
-    dismissTimerRef.current = window.setTimeout(() => {
-      dismissTimerRef.current = null
-      setEngineState((prev) => dismissDraw(prev))
-      setIsDismissing(false)
-    }, LOW_BATTERY_AUTO_ARCHIVE_FADE_MS)
-  }, [clearDismissTimer])
+  const recordCompletionActivity = useCallback(() => {
+    const storage = getBrowserStorage()
+    const currentSession = sessionRef.current ?? loadSessionState(storage)
+    sessionRef.current = recordSessionActivity(
+      currentSession,
+      Date.now(),
+      storage,
+    )
+    onComplete?.()
+  }, [onComplete])
 
   const runSessionDraw = useCallback(
     (
@@ -166,8 +163,8 @@ export function usePocketBreather({
         options: DrawOptions,
       ) => DrawEngineState,
     ) => {
-      clearDismissTimer()
-      setIsDismissing(false)
+      clearExitTimer()
+      setIsExitingEarly(false)
       const now = Date.now()
       const storage = getBrowserStorage()
       const currentSession = sessionRef.current ?? loadSessionState(storage)
@@ -186,7 +183,7 @@ export function usePocketBreather({
         }),
       )
     },
-    [clearDismissTimer],
+    [clearExitTimer],
   )
 
   const handleSelectState = useCallback(
@@ -200,7 +197,7 @@ export function usePocketBreather({
 
   const handleSwitchState = useCallback(
     (state: FatigueState) => {
-      if (isDismissing) {
+      if (isExitingEarly) {
         return
       }
       const currentDraw = engineState.activeDraw
@@ -215,11 +212,11 @@ export function usePocketBreather({
         switchFatigueState(prev, nextState, SEED_DECK, options),
       )
     },
-    [engineState.activeDraw, isDismissing, runSessionDraw],
+    [engineState.activeDraw, isExitingEarly, runSessionDraw],
   )
 
-  const handleQuietlySkip = useCallback(() => {
-    if (engineState.activeDraw === null || isDismissing) {
+  const handleSkip = useCallback(() => {
+    if (engineState.activeDraw === null || isExitingEarly) {
       return
     }
     const now = Date.now()
@@ -229,41 +226,75 @@ export function usePocketBreather({
     setEngineState((prev) =>
       quietlySkip(prev, SEED_DECK, { now: () => now, storage }),
     )
-  }, [engineState.activeDraw, isDismissing])
+  }, [engineState.activeDraw, isExitingEarly])
 
-  const handleDismiss = useCallback(() => {
-    if (engineState.activeDraw === null || isDismissing) {
+  const handleEarlyExit = useCallback(() => {
+    if (engineState.activeDraw === null || isExitingEarly) {
+      return
+    }
+    recordCompletionActivity()
+    if (prefersReducedMotion()) {
+      clearExitTimer()
+      setEngineState((prev) => dismissDraw(prev))
       return
     }
 
-    const storage = getBrowserStorage()
-    const currentSession = sessionRef.current ?? loadSessionState(storage)
-    sessionRef.current = recordSessionActivity(
-      currentSession,
-      Date.now(),
-      storage,
-    )
-    onDismiss?.()
-    beginDismissTransition()
-  }, [beginDismissTransition, engineState.activeDraw, isDismissing, onDismiss])
+    setIsExitingEarly(true)
+    clearExitTimer()
+    exitTimerRef.current = window.setTimeout(() => {
+      exitTimerRef.current = null
+      setEngineState((prev) => dismissDraw(prev))
+      setIsExitingEarly(false)
+    }, LOW_BATTERY_AUTO_ARCHIVE_FADE_MS)
+  }, [
+    clearExitTimer,
+    engineState.activeDraw,
+    isExitingEarly,
+    recordCompletionActivity,
+  ])
 
-  const handleAutoArchive = useCallback(() => {
-    if (engineState.activeDraw === null || isDismissing) {
+  const handleDissolveComplete = useCallback(() => {
+    if (engineState.activeDraw === null || isExitingEarly) {
       return
     }
-    beginDismissTransition()
-  }, [beginDismissTransition, engineState.activeDraw, isDismissing])
+    clearExitTimer()
+    recordCompletionActivity()
+    setEngineState((prev) => dismissDraw(prev))
+  }, [
+    clearExitTimer,
+    engineState.activeDraw,
+    isExitingEarly,
+    recordCompletionActivity,
+  ])
 
   const activeDraw = engineState.activeDraw
-  const lowBatteryFade = useLowBatteryFade(activeDraw, handleAutoArchive)
+
+  useEffect(() => {
+    if (!activeDraw) {
+      return
+    }
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        handleEarlyExit()
+      }
+    }
+    window.addEventListener('keydown', handleKeyDown)
+    return () => window.removeEventListener('keydown', handleKeyDown)
+  }, [activeDraw, handleEarlyExit])
+
+  const { dissolve: cardDissolve, lowBatteryFade } = useBreakCardLifecycle(
+    activeDraw,
+    handleDissolveComplete,
+  )
 
   return {
     activeDraw,
-    isDismissing,
+    isExitingEarly,
+    cardDissolve,
     lowBatteryFade,
     handleSelectState,
     handleSwitchState,
-    handleQuietlySkip,
-    handleDismiss,
+    handleSkip,
+    handleEarlyExit,
   }
 }

@@ -4,6 +4,13 @@ export {
   parseDeepLinkFatigueState,
 } from './deepLink'
 export {
+  CARD_DISSOLVE_MS,
+  evaluateCardDissolve,
+  type CardDissolveOptions,
+  type CardDissolvePhase,
+  type CardDissolveSnapshot,
+} from './dissolve'
+export {
   MAX_QUIET_SKIPS,
   createInitialState,
   dismissDraw,

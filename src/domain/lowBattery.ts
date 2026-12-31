@@ -51,17 +51,30 @@ function smoothstep(t: number): number {
 }
 
 export function evaluateLowBatteryFade(
-  draw: Pick<Draw, 'state' | 'drawnAt' | 'isLowBatteryDowngraded'> | null,
+  draw:
+    | (Pick<Draw, 'state' | 'drawnAt' | 'isLowBatteryDowngraded'> & {
+        readonly card?: Pick<Draw['card'], 'duration_sec'>
+      })
+    | null,
   nowMs: number,
 ): LowBatteryFadeSnapshot {
   if (draw === null || draw.state !== 'low_battery') {
     return INACTIVE_FADE_SNAPSHOT
   }
 
+  const totalMs =
+    draw.card && draw.card.duration_sec > 0
+      ? draw.card.duration_sec * 1_000
+      : LOW_BATTERY_ARCHIVE_MS
+  const scale = totalMs / LOW_BATTERY_ARCHIVE_MS
+  const fullEndMs = LOW_BATTERY_FULL_END_MS * scale
+  const easeEndMs = LOW_BATTERY_EASE_END_MS * scale
+  const archiveMs = totalMs
+
   const elapsedMs = Math.max(0, nowMs - draw.drawnAt)
   const isDowngraded = draw.isLowBatteryDowngraded
 
-  if (elapsedMs >= LOW_BATTERY_ARCHIVE_MS) {
+  if (elapsedMs >= archiveMs) {
     return {
       phase: 'archiving',
       elapsedMs,
@@ -72,10 +85,8 @@ export function evaluateLowBatteryFade(
     }
   }
 
-  if (elapsedMs >= LOW_BATTERY_EASE_END_MS) {
-    const progress =
-      (elapsedMs - LOW_BATTERY_EASE_END_MS) /
-      (LOW_BATTERY_ARCHIVE_MS - LOW_BATTERY_EASE_END_MS)
+  if (elapsedMs >= easeEndMs) {
+    const progress = (elapsedMs - easeEndMs) / (archiveMs - easeEndMs)
     const rawSaturation = 0.6 - 0.4 * progress
 
     return {
@@ -88,10 +99,8 @@ export function evaluateLowBatteryFade(
     }
   }
 
-  if (elapsedMs >= LOW_BATTERY_FULL_END_MS) {
-    const progress =
-      (elapsedMs - LOW_BATTERY_FULL_END_MS) /
-      (LOW_BATTERY_EASE_END_MS - LOW_BATTERY_FULL_END_MS)
+  if (elapsedMs >= fullEndMs) {
+    const progress = (elapsedMs - fullEndMs) / (easeEndMs - fullEndMs)
     const rawSaturation = 1 - 0.4 * smoothstep(progress)
 
     return {
