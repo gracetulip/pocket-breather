@@ -1,6 +1,13 @@
-import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react'
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+} from 'react'
 import { CozyDoodle } from './components/CozyDoodle'
 import { PwaUpdatePrompt } from './components/PwaUpdatePrompt'
+import { SoftCueToggle } from './components/SoftCueToggle'
 import {
   FATIGUE_STATES,
   FATIGUE_STATE_META,
@@ -9,15 +16,19 @@ import {
   createInitialState,
   dismissDraw,
   loadSessionState,
+  quietlySkip,
   recordSessionActivity,
   recordSessionDraw,
   startDraw,
+  switchFatigueState,
   type DrawEngineState,
   type FatigueState,
   type SessionState,
+  type StorageAdapter,
 } from './domain'
 import { useInstallPrompt } from './hooks/useInstallPrompt'
 import { useLowBatteryFade } from './hooks/useLowBatteryFade'
+import { useSoftCue } from './hooks/useSoftCue'
 
 function prefersReducedMotion(): boolean {
   if (typeof window === 'undefined' || !('matchMedia' in window)) {
@@ -26,8 +37,25 @@ function prefersReducedMotion(): boolean {
   return window.matchMedia('(prefers-reduced-motion: reduce)').matches
 }
 
+function getBrowserStorage(): StorageAdapter | null {
+  if (typeof window === 'undefined') {
+    return null
+  }
+  try {
+    return window.localStorage
+  } catch {
+    return null
+  }
+}
+
 export default function App() {
   const { canInstall, promptInstall } = useInstallPrompt()
+  const {
+    cadence: softCueCadence,
+    isReady: isSoftCueReady,
+    selectCadence: handleSelectSoftCueCadence,
+    resetOnDismiss: resetSoftCueOnDismiss,
+  } = useSoftCue()
   const [engineState, setEngineState] =
     useState<DrawEngineState>(createInitialState)
   const [isDismissing, setIsDismissing] = useState(false)
@@ -64,16 +92,19 @@ export default function App() {
       clearDismissTimer()
       setIsDismissing(false)
       const now = Date.now()
-      const currentSession = sessionRef.current ?? loadSessionState()
+      const storage = getBrowserStorage()
+      const currentSession = sessionRef.current ?? loadSessionState(storage)
       const { session, isLowBatteryDowngraded } = recordSessionDraw(
         currentSession,
         state,
         now,
+        storage,
       )
       sessionRef.current = session
       setEngineState((prev) =>
         startDraw(prev, state, SEED_DECK, {
           now: () => now,
+          storage,
           isLowBatteryDowngraded,
         }),
       )
@@ -81,15 +112,74 @@ export default function App() {
     [clearDismissTimer],
   )
 
+  const handleSwitchState = useCallback(
+    (state: FatigueState) => {
+      if (isDismissing) {
+        return
+      }
+      const currentDraw = engineState.activeDraw
+      if (
+        currentDraw !== null &&
+        !currentDraw.isFreePassFallback &&
+        currentDraw.state === state
+      ) {
+        return
+      }
+      clearDismissTimer()
+      const now = Date.now()
+      const storage = getBrowserStorage()
+      const currentSession = sessionRef.current ?? loadSessionState(storage)
+      const { session, isLowBatteryDowngraded } = recordSessionDraw(
+        currentSession,
+        state,
+        now,
+        storage,
+      )
+      sessionRef.current = session
+      setEngineState((prev) =>
+        switchFatigueState(prev, state, SEED_DECK, {
+          now: () => now,
+          storage,
+          isLowBatteryDowngraded,
+        }),
+      )
+    },
+    [clearDismissTimer, engineState.activeDraw, isDismissing],
+  )
+
+  const handleQuietlySkip = useCallback(() => {
+    if (engineState.activeDraw === null || isDismissing) {
+      return
+    }
+    const now = Date.now()
+    const storage = getBrowserStorage()
+    const currentSession = sessionRef.current ?? loadSessionState(storage)
+    sessionRef.current = recordSessionActivity(currentSession, now, storage)
+    setEngineState((prev) =>
+      quietlySkip(prev, SEED_DECK, { now: () => now, storage }),
+    )
+  }, [engineState.activeDraw, isDismissing])
+
   const handleDismiss = useCallback(() => {
     if (engineState.activeDraw === null || isDismissing) {
       return
     }
 
-    const currentSession = sessionRef.current ?? loadSessionState()
-    sessionRef.current = recordSessionActivity(currentSession, Date.now())
+    const storage = getBrowserStorage()
+    const currentSession = sessionRef.current ?? loadSessionState(storage)
+    sessionRef.current = recordSessionActivity(
+      currentSession,
+      Date.now(),
+      storage,
+    )
+    resetSoftCueOnDismiss()
     beginDismissTransition()
-  }, [beginDismissTransition, engineState.activeDraw, isDismissing])
+  }, [
+    beginDismissTransition,
+    engineState.activeDraw,
+    isDismissing,
+    resetSoftCueOnDismiss,
+  ])
 
   const handleAutoArchive = useCallback(() => {
     if (engineState.activeDraw === null || isDismissing) {
@@ -100,6 +190,7 @@ export default function App() {
 
   const activeDraw = engineState.activeDraw
   const activeMeta = activeDraw ? FATIGUE_STATE_META[activeDraw.state] : null
+  const showSoftCueGlow = activeDraw === null && isSoftCueReady
   const lowBatteryFade = useLowBatteryFade(activeDraw, handleAutoArchive)
 
   const cardStyle: CSSProperties | undefined =
@@ -111,7 +202,10 @@ export default function App() {
       : undefined
 
   return (
-    <div className="breather-shell">
+    <div
+      className="breather-shell"
+      data-soft-cue-ready={showSoftCueGlow ? 'true' : undefined}
+    >
       <header className="breather-header">
         <h1 className="breather-title">Pocket Breather</h1>
         <p className="breather-subtitle">
@@ -121,54 +215,99 @@ export default function App() {
 
       <main className="breather-main">
         {activeDraw && activeMeta ? (
-          <article
-            key={`${activeDraw.card.id}-${activeDraw.drawnAt}`}
-            className={`break-card${isDismissing ? ' break-card--dismissing' : ''}`}
-            data-fatigue-state={activeDraw.state}
-            data-fade-phase={
-              activeDraw.state === 'low_battery'
-                ? lowBatteryFade.phase
-                : undefined
-            }
-            data-downgraded={
-              activeDraw.isLowBatteryDowngraded ? 'true' : undefined
-            }
-            style={cardStyle}
-            aria-label={`${activeMeta.label} Break Card`}
-          >
-            <span className="break-card-badge">{activeMeta.label}</span>
+          <div className="draw-stage">
+            <nav
+              className="state-switcher"
+              aria-label="Switch Fatigue State"
+            >
+              {FATIGUE_STATES.map((stateId) => {
+                const meta = FATIGUE_STATE_META[stateId]
+                const isCurrent =
+                  !activeDraw.isFreePassFallback && activeDraw.state === stateId
+                return (
+                  <button
+                    key={stateId}
+                    type="button"
+                    className={`state-switcher-pill${isCurrent ? ' state-switcher-pill--active' : ''}`}
+                    data-fatigue-state={stateId}
+                    aria-current={isCurrent ? 'true' : undefined}
+                    onClick={() => handleSwitchState(stateId)}
+                    disabled={isDismissing}
+                  >
+                    {meta.label}
+                  </button>
+                )
+              })}
+            </nav>
 
-            <div className="break-card-doodle-wrap">
-              <CozyDoodle
-                state={activeDraw.state}
-                size={64}
-                downgraded={activeDraw.isLowBatteryDowngraded}
-              />
-            </div>
+            <article
+              key={`${activeDraw.card.id}-${activeDraw.drawnAt}`}
+              className={`break-card${isDismissing ? ' break-card--dismissing' : ''}`}
+              data-fatigue-state={activeDraw.state}
+              data-free-pass-fallback={
+                activeDraw.isFreePassFallback ? 'true' : 'false'
+              }
+              data-fade-phase={
+                activeDraw.state === 'low_battery'
+                  ? lowBatteryFade.phase
+                  : undefined
+              }
+              data-downgraded={
+                activeDraw.isLowBatteryDowngraded ? 'true' : undefined
+              }
+              style={cardStyle}
+              aria-label={`${activeMeta.label} Break Card`}
+            >
+              <span className="break-card-badge">
+                {activeDraw.isFreePassFallback
+                  ? `${activeMeta.label} · Free Pass`
+                  : activeMeta.label}
+              </span>
 
-            <p className="break-card-text">{activeDraw.card.text}</p>
+              <div className="break-card-doodle-wrap">
+                <CozyDoodle
+                  state={activeDraw.state}
+                  size={64}
+                  downgraded={activeDraw.isLowBatteryDowngraded}
+                />
+              </div>
 
-            <p className="break-card-meta">
-              About {activeDraw.card.duration_sec}s · zero pressure
-            </p>
+              <p className="break-card-text">{activeDraw.card.text}</p>
 
-            {lowBatteryFade.showDismissCue && (
-              <p className="break-card-fade-cue">
-                Gently fading away soon — tap Done whenever you&apos;re ready.
+              <p className="break-card-meta">
+                About {activeDraw.card.duration_sec}s · zero pressure
               </p>
-            )}
 
-            <div className="break-card-actions">
-              <button
-                type="button"
-                className="btn btn-dismiss"
-                onClick={handleDismiss}
-                disabled={isDismissing}
+              {lowBatteryFade.showDismissCue && (
+                <p className="break-card-fade-cue">
+                  Gently fading away soon — tap Done whenever you&apos;re ready.
+                </p>
+              )}
+
+              <div
+                className={`break-card-actions${activeDraw.isFreePassFallback ? ' break-card-actions--single' : ''}`}
               >
-                Done / Dismiss
-              </button>
-            </div>
-          </article>
+                <button
+                  type="button"
+                  className="btn btn-dismiss"
+                  onClick={handleDismiss}
+                  disabled={isDismissing}
+                >
+                  Done / Dismiss
+                </button>
+                {!activeDraw.isFreePassFallback && (
+                  <button
+                    type="button"
+                    className="btn btn-skip"
+                    onClick={handleQuietlySkip}
+                    disabled={isDismissing}
+                  >
+                    Quietly Skip
+                  </button>
+                )}
+              </div>
+            </article>
+          </div>
         ) : (
           <section
             className="selector-panel"
@@ -199,6 +338,12 @@ export default function App() {
                 )
               })}
             </div>
+
+            <SoftCueToggle
+              cadence={softCueCadence}
+              isReady={isSoftCueReady}
+              onSelectCadence={handleSelectSoftCueCadence}
+            />
           </section>
         )}
       </main>
