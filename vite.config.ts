@@ -10,16 +10,53 @@ export default defineConfig({
       registerType: 'prompt',
       includeAssets: ['favicon.ico', 'favicon.svg', 'apple-touch-icon.png'],
       manifest: {
-        name: 'PWA Starter',
-        short_name: 'PWA Starter',
+        name: 'Pocket Breather',
+        short_name: 'Pocket Breather',
         description:
-          'Offline-ready Progressive Web App built with React, TypeScript, and Vite.',
-        theme_color: '#0F766E',
-        background_color: '#F9F8F6',
+          'A calm, zero-tracking micro-break companion that gives you legal permission to step away for a minute.',
+        theme_color: '#FBF7F0',
+        background_color: '#FBF7F0',
         display: 'standalone',
         orientation: 'portrait-primary',
         scope: '/',
         start_url: '/',
+        shortcuts: [
+          {
+            name: 'Brain Fog',
+            short_name: 'Brain Fog',
+            description: 'Draw a Brain Fog Break Card',
+            url: '/?state=brain_fog',
+            icons: [{ src: 'pwa-192x192.png', sizes: '192x192', type: 'image/png' }],
+          },
+          {
+            name: 'A Bit Lonely',
+            short_name: 'Lonely',
+            description: 'Draw an A Bit Lonely Break Card',
+            url: '/?state=a_bit_lonely',
+            icons: [{ src: 'pwa-192x192.png', sizes: '192x192', type: 'image/png' }],
+          },
+          {
+            name: 'Bored / Flat',
+            short_name: 'Bored',
+            description: 'Draw a Bored / Flat Break Card',
+            url: '/?state=bored_flat',
+            icons: [{ src: 'pwa-192x192.png', sizes: '192x192', type: 'image/png' }],
+          },
+          {
+            name: 'Do Nothing',
+            short_name: 'Do Nothing',
+            description: 'Draw a Do Nothing Break Card',
+            url: '/?state=do_nothing',
+            icons: [{ src: 'pwa-192x192.png', sizes: '192x192', type: 'image/png' }],
+          },
+          {
+            name: 'Low Battery',
+            short_name: 'Low Battery',
+            description: 'Draw a Low Battery Break Card',
+            url: '/?state=low_battery',
+            icons: [{ src: 'pwa-192x192.png', sizes: '192x192', type: 'image/png' }],
+          },
+        ],
         icons: [
           {
             src: 'pwa-192x192.png',

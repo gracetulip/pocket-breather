@@ -1,14 +1,43 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
   <defs>
-    <clipPath id="r">
-      <rect width="512" height="512" rx="112"/>
+    <clipPath id="tile">
+      <rect width="512" height="512" rx="112" />
     </clipPath>
   </defs>
-  <g clip-path="url(#r)">
-    <rect width="512" height="512" fill="#0F766E"/>
-    <polygon points="0,297 512,164 512,512 0,512" fill="#115E59"/>
-    <polyline points="110,289 256,359 402,289" fill="none" stroke="#CCFBF1" stroke-opacity="0.72" stroke-width="28" stroke-linecap="round" stroke-linejoin="round"/>
-    <polyline points="110,239 256,309 402,239" fill="none" stroke="#F0FDFA" stroke-opacity="0.9" stroke-width="28" stroke-linecap="round" stroke-linejoin="round"/>
-    <polygon points="256,128 402,201 256,275 110,201" fill="#FFFFFF"/>
+  <g clip-path="url(#tile)">
+    <rect width="512" height="512" fill="#FBF7F0" />
+    <circle cx="256" cy="256" r="196" fill="#DCE9CF" fill-opacity="0.45" />
+    <circle cx="256" cy="256" r="146" fill="#CFE6E4" stroke="#3A332D" stroke-width="14" />
+    <path
+      d="M196 244 Q212 226 228 244"
+      fill="none"
+      stroke="#3A332D"
+      stroke-width="14"
+      stroke-linecap="round"
+    />
+    <path
+      d="M284 244 Q300 226 316 244"
+      fill="none"
+      stroke="#3A332D"
+      stroke-width="14"
+      stroke-linecap="round"
+    />
+    <path
+      d="M226 286 Q256 308 286 286"
+      fill="none"
+      stroke="#3A332D"
+      stroke-width="14"
+      stroke-linecap="round"
+    />
+    <circle cx="182" cy="272" r="14" fill="#F5D8C6" fill-opacity="0.85" />
+    <circle cx="330" cy="272" r="14" fill="#F5D8C6" fill-opacity="0.85" />
+    <path
+      d="M210 342 Q256 364 302 342"
+      fill="none"
+      stroke="#3A332D"
+      stroke-opacity="0.35"
+      stroke-width="10"
+      stroke-linecap="round"
+    />
   </g>
 </svg>
