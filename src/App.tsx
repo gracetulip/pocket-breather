@@ -6,6 +6,7 @@ import {
   FATIGUE_STATES,
   FATIGUE_STATE_META,
   getTimeOfDaySolidarity,
+  pickDoodleVariant,
   type FatigueState,
 } from './domain'
 import { useInstallPrompt } from './hooks/useInstallPrompt'
@@ -195,6 +196,7 @@ export default function App() {
               <div className="break-card-doodle-wrap">
                 <CozyDoodle
                   state={activeDraw.state}
+                  variant={pickDoodleVariant(activeDraw.card)}
                   size={64}
                   downgraded={activeDraw.isLowBatteryDowngraded}
                 />

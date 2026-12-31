@@ -15,6 +15,12 @@ export {
   type CardDissolveSnapshot,
 } from './dissolve'
 export {
+  DOODLE_VARIANTS_PER_STATE,
+  DOODLE_VARIANT_NAMES,
+  pickDoodleVariant,
+  type DoodleVariantIndex,
+} from './doodleVariant'
+export {
   MAX_QUIET_SKIPS,
   createInitialState,
   dismissDraw,
