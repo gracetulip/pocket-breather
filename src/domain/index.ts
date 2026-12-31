@@ -1,4 +1,9 @@
 export {
+  DEEP_LINK_STATE_PARAM,
+  buildCleanUrlWithoutState,
+  parseDeepLinkFatigueState,
+} from './deepLink'
+export {
   MAX_QUIET_SKIPS,
   createInitialState,
   dismissDraw,
