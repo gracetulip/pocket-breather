@@ -12,20 +12,9 @@ import {
   saveSoftCueState,
   setSoftCueCadence,
   startDraw,
-  type SoftCueStorage,
+  type StorageAdapter,
 } from './index'
-
-function createMemoryStorage(
-  initial: Record<string, string> = {},
-): SoftCueStorage {
-  const data = new Map<string, string>(Object.entries(initial))
-  return {
-    getItem: (key) => data.get(key) ?? null,
-    setItem: (key, value) => {
-      data.set(key, value)
-    },
-  }
-}
+import { createMemoryStorage } from './testHelpers'
 
 describe('Soft Cue cadence and readiness', () => {
   it('defaults to off with no scheduled readiness timestamp and is never ready', () => {
@@ -43,7 +32,7 @@ describe('Soft Cue cadence and readiness', () => {
     const twentyMinMs = 20 * 60 * 1_000
     const thirtyFiveMinMs = 35 * 60 * 1_000
 
-    const twenty = setSoftCueCadence(createInitialSoftCueState(), '20m', () => t0)
+    const twenty = setSoftCueCadence('20m', () => t0)
     expect(twenty).toEqual({
       cadence: '20m',
       nextCueAt: t0 + twentyMinMs,
@@ -53,7 +42,7 @@ describe('Soft Cue cadence and readiness', () => {
     expect(isSoftCueReady(twenty, () => t0 + twentyMinMs + 60_000)).toBe(true)
 
     const t1 = t0 + 5 * 60 * 1_000
-    const thirtyFive = setSoftCueCadence(twenty, '35m', () => t1)
+    const thirtyFive = setSoftCueCadence('35m', () => t1)
     expect(thirtyFive).toEqual({
       cadence: '35m',
       nextCueAt: t1 + thirtyFiveMinMs,
@@ -61,7 +50,7 @@ describe('Soft Cue cadence and readiness', () => {
     expect(isSoftCueReady(thirtyFive, () => t1 + thirtyFiveMinMs - 1)).toBe(false)
     expect(isSoftCueReady(thirtyFive, () => t1 + thirtyFiveMinMs)).toBe(true)
 
-    const off = setSoftCueCadence(thirtyFive, 'off', () => t1 + thirtyFiveMinMs)
+    const off = setSoftCueCadence('off', () => t1 + thirtyFiveMinMs)
     expect(off).toEqual({
       cadence: 'off',
       nextCueAt: null,
@@ -74,11 +63,7 @@ describe('Soft Cue cadence and readiness', () => {
     const twentyMinMs = 20 * 60 * 1_000
     const thirtyFiveMinMs = 35 * 60 * 1_000
 
-    const readyTwenty = setSoftCueCadence(
-      createInitialSoftCueState(),
-      '20m',
-      () => t0,
-    )
+    const readyTwenty = setSoftCueCadence('20m', () => t0)
     const dismissAt = t0 + twentyMinMs + 45_000
     expect(isSoftCueReady(readyTwenty, () => dismissAt)).toBe(true)
 
@@ -92,11 +77,7 @@ describe('Soft Cue cadence and readiness', () => {
       isSoftCueReady(resetTwenty, () => dismissAt + twentyMinMs),
     ).toBe(true)
 
-    const activeThirtyFive = setSoftCueCadence(
-      createInitialSoftCueState(),
-      '35m',
-      () => t0,
-    )
+    const activeThirtyFive = setSoftCueCadence('35m', () => t0)
     const earlyDismissAt = t0 + 3 * 60 * 1_000
     const resetThirtyFive = resetSoftCueAfterDismiss(
       activeThirtyFive,
@@ -117,7 +98,7 @@ describe('Soft Cue cadence and readiness', () => {
   it('persists cadence and nextCueAt to storage and restores readiness on return', () => {
     const storage = createMemoryStorage()
     const t0 = 1_700_000_000_000
-    const state = setSoftCueCadence(createInitialSoftCueState(), '35m', () => t0)
+    const state = setSoftCueCadence('35m', () => t0)
 
     saveSoftCueState(state, storage)
     const restored = loadSoftCueState(storage)
@@ -170,7 +151,7 @@ describe('Soft Cue cadence and readiness', () => {
       nextCueAt: null,
     })
 
-    const throwingStorage: SoftCueStorage = {
+    const throwingStorage: StorageAdapter = {
       getItem: () => {
         throw new Error('storage disabled')
       },
@@ -189,11 +170,7 @@ describe('Soft Cue cadence and readiness', () => {
 
   it('never locks Draws for any Fatigue State whether Soft Cue is waiting, ready, or off', () => {
     const t0 = 1_700_000_000_000
-    const waitingCue = setSoftCueCadence(
-      createInitialSoftCueState(),
-      '20m',
-      () => t0,
-    )
+    const waitingCue = setSoftCueCadence('20m', () => t0)
     expect(isSoftCueReady(waitingCue, () => t0 + 1_000)).toBe(false)
 
     let engine = createInitialState()

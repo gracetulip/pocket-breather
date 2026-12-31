@@ -1,3 +1,7 @@
+import type { StorageAdapter } from './storage'
+
+export type { StorageAdapter }
+
 export type FatigueState =
   | 'brain_fog'
   | 'a_bit_lonely'
@@ -58,11 +62,6 @@ export interface Draw {
   readonly isFreePassFallback: boolean
   readonly isLowBatteryDowngraded: boolean
   readonly drawnAt: number
-}
-
-export interface StorageAdapter {
-  getItem(key: string): string | null
-  setItem(key: string, value: string): void
 }
 
 export type ShuffleBagMap = Partial<Record<FatigueState, readonly string[]>>

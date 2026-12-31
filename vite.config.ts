@@ -11,7 +11,7 @@ export default defineConfig({
       includeAssets: ['favicon.ico', 'favicon.svg', 'apple-touch-icon.png'],
       manifest: {
         name: 'Pocket Breather',
-        short_name: 'Breather',
+        short_name: 'Pocket Breather',
         description:
           'A calm, zero-tracking micro-break companion that gives you legal permission to step away for a minute.',
         theme_color: '#FBF7F0',

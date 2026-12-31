@@ -1,3 +1,4 @@
+import { getBrowserStorage, type StorageAdapter } from './storage'
 import type { Draw, FatigueState } from './types'
 
 export const LOW_BATTERY_FULL_END_MS = 8_000
@@ -33,11 +34,6 @@ export interface SessionState {
 export interface SessionDrawResult {
   readonly session: SessionState
   readonly isLowBatteryDowngraded: boolean
-}
-
-export interface StorageLike {
-  getItem(key: string): string | null
-  setItem(key: string, value: string): void
 }
 
 const INACTIVE_FADE_SNAPSHOT: LowBatteryFadeSnapshot = {
@@ -125,19 +121,8 @@ export function createInitialSessionState(): SessionState {
   }
 }
 
-function resolveDefaultStorage(): StorageLike | null {
-  if (typeof window === 'undefined') {
-    return null
-  }
-  try {
-    return window.localStorage
-  } catch {
-    return null
-  }
-}
-
 export function loadSessionState(
-  storage: StorageLike | null = resolveDefaultStorage(),
+  storage: StorageAdapter | null = getBrowserStorage(),
 ): SessionState {
   if (!storage) {
     return createInitialSessionState()
@@ -179,7 +164,7 @@ export function loadSessionState(
 
 export function saveSessionState(
   session: SessionState,
-  storage: StorageLike | null = resolveDefaultStorage(),
+  storage: StorageAdapter | null = getBrowserStorage(),
 ): void {
   if (!storage) {
     return
@@ -215,7 +200,7 @@ export function recordSessionDraw(
   session: SessionState,
   state: FatigueState,
   nowMs: number,
-  storage: StorageLike | null = resolveDefaultStorage(),
+  storage: StorageAdapter | null = getBrowserStorage(),
 ): SessionDrawResult {
   const activeCount = getActiveConsecutiveCount(session, nowMs)
   const nextCount = state === 'low_battery' ? activeCount + 1 : 0
@@ -236,7 +221,7 @@ export function recordSessionDraw(
 export function recordSessionActivity(
   session: SessionState,
   nowMs: number,
-  storage: StorageLike | null = resolveDefaultStorage(),
+  storage: StorageAdapter | null = getBrowserStorage(),
 ): SessionState {
   const nextSession: SessionState = {
     consecutiveLowBatteryCount: getActiveConsecutiveCount(session, nowMs),

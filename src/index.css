@@ -450,15 +450,18 @@ button {
   min-height: 46px;
   padding: 12px 18px;
   font-size: 0.94rem;
+  border-width: 1.5px;
+  color: var(--ink-primary);
+  box-shadow: var(--shadow-pill);
 }
 
 .btn-dismiss {
-  background-color: var(--ink-primary);
-  color: var(--bg-card);
+  background-color: var(--state-fill);
+  border-color: var(--state-border);
 }
 
 .btn-dismiss:hover {
-  background-color: #2c2621;
+  background-color: color-mix(in srgb, var(--state-fill), var(--ink-primary) 7%);
 }
 
 .btn-dismiss:active,
@@ -467,13 +470,12 @@ button {
 }
 
 .btn-skip {
-  background-color: var(--state-tint);
-  border-color: var(--state-border);
-  color: var(--ink-primary);
+  background-color: #efe7da;
+  border-color: #d9cbb6;
 }
 
 .btn-skip:hover {
-  background-color: var(--state-fill);
+  background-color: #e6dccb;
 }
 
 .btn-primary {

@@ -11,23 +11,8 @@ import { SEED_DECK } from './seedDeck'
 import {
   SHUFFLE_BAG_STORAGE_KEY,
   drawCardFromShuffleBag,
-  type StorageAdapter,
 } from './shuffleBag'
-
-function createMemoryStorage(): StorageAdapter & {
-  readonly data: Map<string, string>
-} {
-  const data = new Map<string, string>()
-  return {
-    data,
-    getItem(key: string) {
-      return data.get(key) ?? null
-    },
-    setItem(key: string, value: string) {
-      data.set(key, value)
-    },
-  }
-}
+import { createMemoryStorage } from './testHelpers'
 
 describe('Shuffle Bag', () => {
   it('draws every Break Card for a Fatigue State once before refilling and persists only unseen card IDs', () => {
@@ -195,6 +180,29 @@ describe('Quietly Skip cap, Free Pass Fallback, and mid-Draw state switching', (
   it('is a no-op when quietlySkip is called with no active Draw', () => {
     const empty = createInitialState()
     expect(quietlySkip(empty, SEED_DECK)).toBe(empty)
+  })
+
+  it('is a no-op when quietlySkip is called on a Break Card with allow_skip: false', () => {
+    const lockedDeck = SEED_DECK.map((card) =>
+      card.id === 'bf-01' ? { ...card, allow_skip: false } : card,
+    )
+    const storage = createMemoryStorage()
+    const drawn = startDraw(createInitialState(), 'brain_fog', lockedDeck, {
+      storage,
+      now: () => 1_000,
+      random: () => 0,
+    })
+
+    expect(drawn.activeDraw?.card.id).toBe('bf-01')
+    expect(drawn.activeDraw?.card.allow_skip).toBe(false)
+
+    const afterSkip = quietlySkip(drawn, lockedDeck, {
+      storage,
+      now: () => 2_000,
+      random: () => 0,
+    })
+    expect(afterSkip).toBe(drawn)
+    expect(afterSkip.activeDraw?.skipCount).toBe(0)
   })
 
   it('switches Fatigue States mid-Draw into a fresh Draw with skipCount reset to 0 and clears Free Pass Fallback', () => {

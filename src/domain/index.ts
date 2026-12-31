@@ -31,7 +31,6 @@ export type {
   LowBatteryFadeSnapshot,
   SessionDrawResult,
   SessionState,
-  StorageLike,
 } from './lowBattery'
 export { SEED_DECK } from './seedDeck'
 export {
@@ -55,9 +54,9 @@ export {
   setSoftCueCadence,
   type SoftCueCadence,
   type SoftCueState,
-  type SoftCueStorage,
 } from './softCue'
 export { FATIGUE_STATES, FATIGUE_STATE_META, isFatigueState } from './states'
+export { getBrowserStorage, type StorageAdapter } from './storage'
 export type {
   BreakCard,
   BreakCardSource,
@@ -71,5 +70,4 @@ export type {
   FatigueStatePalette,
   SenseChannel,
   ShuffleBagMap,
-  StorageAdapter,
 } from './types'

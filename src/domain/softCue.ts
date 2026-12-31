@@ -1,3 +1,4 @@
+import { getBrowserStorage, type StorageAdapter } from './storage'
 import type { EngineClock } from './types'
 
 export type SoftCueCadence = '20m' | '35m' | 'off'
@@ -22,11 +23,6 @@ export interface SoftCueState {
   readonly nextCueAt: number | null
 }
 
-export interface SoftCueStorage {
-  getItem(key: string): string | null
-  setItem(key: string, value: string): void
-}
-
 export function isSoftCueCadence(value: unknown): value is SoftCueCadence {
   return value === '20m' || value === '35m' || value === 'off'
 }
@@ -39,7 +35,6 @@ export function createInitialSoftCueState(): SoftCueState {
 }
 
 export function setSoftCueCadence(
-  _state: SoftCueState,
   cadence: SoftCueCadence,
   now: EngineClock = Date.now,
 ): SoftCueState {
@@ -80,19 +75,8 @@ export function isSoftCueReady(
   return now() >= state.nextCueAt
 }
 
-function getDefaultStorage(): SoftCueStorage | null {
-  if (typeof window === 'undefined') {
-    return null
-  }
-  try {
-    return window.localStorage
-  } catch {
-    return null
-  }
-}
-
 export function loadSoftCueState(
-  storage: SoftCueStorage | null = getDefaultStorage(),
+  storage: StorageAdapter | null = getBrowserStorage(),
 ): SoftCueState {
   if (!storage) {
     return createInitialSoftCueState()
@@ -136,7 +120,7 @@ export function loadSoftCueState(
 
 export function saveSoftCueState(
   state: SoftCueState,
-  storage: SoftCueStorage | null = getDefaultStorage(),
+  storage: StorageAdapter | null = getBrowserStorage(),
 ): void {
   if (!storage) {
     return

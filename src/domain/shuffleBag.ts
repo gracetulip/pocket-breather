@@ -1,10 +1,6 @@
 import { isFatigueState } from './states'
-import type {
-  BreakCard,
-  FatigueState,
-  ShuffleBagMap,
-  StorageAdapter,
-} from './types'
+import type { StorageAdapter } from './storage'
+import type { BreakCard, FatigueState, ShuffleBagMap } from './types'
 
 export const SHUFFLE_BAG_STORAGE_KEY = 'pocket-breather:shuffle-bag:v1'
 

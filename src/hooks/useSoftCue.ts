@@ -54,11 +54,9 @@ export function useSoftCue() {
 
   const selectCadence = useCallback((nextCadence: SoftCueCadence) => {
     const timestamp = Date.now()
-    setSoftCue((prev) => {
-      const next = setSoftCueCadence(prev, nextCadence, () => timestamp)
-      saveSoftCueState(next)
-      return next
-    })
+    const next = setSoftCueCadence(nextCadence, () => timestamp)
+    saveSoftCueState(next)
+    setSoftCue(next)
     setNowMs(timestamp)
   }, [])
 

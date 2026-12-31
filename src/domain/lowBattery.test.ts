@@ -15,23 +15,8 @@ import {
   recordSessionActivity,
   recordSessionDraw,
   startDraw,
-  type StorageLike,
 } from './index'
-
-function createMemoryStorage(): StorageLike & {
-  readonly data: Map<string, string>
-} {
-  const data = new Map<string, string>()
-  return {
-    data,
-    getItem(key: string) {
-      return data.get(key) ?? null
-    },
-    setItem(key: string, value: string) {
-      data.set(key, value)
-    },
-  }
-}
+import { createMemoryStorage } from './testHelpers'
 
 describe('Low Battery timestamp fade state machine', () => {
   it('returns inactive and never auto-archives for non-Low Battery Break Cards', () => {

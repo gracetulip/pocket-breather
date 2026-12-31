@@ -16,32 +16,34 @@ export function createInitialState(): DrawEngineState {
   }
 }
 
-export function startDraw(
+interface CommitDrawParams {
+  readonly state: FatigueState
+  readonly excludeCardId?: string
+  readonly skipCount: number
+  readonly isFreePassFallback: boolean
+  readonly isLowBatteryDowngraded: boolean
+}
+
+function commitDraw(
   engineState: DrawEngineState,
-  state: FatigueState,
-  deck: readonly BreakCard[] = SEED_DECK,
-  options: DrawOptions = {},
+  deck: readonly BreakCard[],
+  options: DrawOptions,
+  params: CommitDrawParams,
 ): DrawEngineState {
   const now = options.now ?? Date.now
-  const excludeCardId =
-    engineState.activeDraw?.state === state
-      ? engineState.activeDraw.card.id
-      : engineState.lastCardByState?.[state]
-
-  const { card, bags } = drawCardFromShuffleBag(state, deck, {
+  const { card, bags } = drawCardFromShuffleBag(params.state, deck, {
     storage: options.storage,
     bags: engineState.shuffleBags,
     random: options.random,
-    excludeCardId,
+    excludeCardId: params.excludeCardId,
   })
 
   const nextDraw: Draw = {
-    state,
+    state: params.state,
     card,
-    skipCount: 0,
-    isFreePassFallback: false,
-    isLowBatteryDowngraded:
-      state === 'low_battery' ? Boolean(options.isLowBatteryDowngraded) : false,
+    skipCount: params.skipCount,
+    isFreePassFallback: params.isFreePassFallback,
+    isLowBatteryDowngraded: params.isLowBatteryDowngraded,
     drawnAt: now(),
   }
 
@@ -51,9 +53,30 @@ export function startDraw(
     shuffleBags: bags,
     lastCardByState: {
       ...engineState.lastCardByState,
-      [state]: card.id,
+      [params.state]: card.id,
     },
   }
+}
+
+export function startDraw(
+  engineState: DrawEngineState,
+  state: FatigueState,
+  deck: readonly BreakCard[] = SEED_DECK,
+  options: DrawOptions = {},
+): DrawEngineState {
+  const excludeCardId =
+    engineState.activeDraw?.state === state
+      ? engineState.activeDraw.card.id
+      : engineState.lastCardByState?.[state]
+
+  return commitDraw(engineState, deck, options, {
+    state,
+    excludeCardId,
+    skipCount: 0,
+    isFreePassFallback: false,
+    isLowBatteryDowngraded:
+      state === 'low_battery' ? Boolean(options.isLowBatteryDowngraded) : false,
+  })
 }
 
 export function quietlySkip(
@@ -62,11 +85,14 @@ export function quietlySkip(
   options: DrawOptions = {},
 ): DrawEngineState {
   const currentDraw = engineState.activeDraw
-  if (currentDraw === null || currentDraw.isFreePassFallback) {
+  if (
+    currentDraw === null ||
+    currentDraw.isFreePassFallback ||
+    !currentDraw.card.allow_skip
+  ) {
     return engineState
   }
 
-  const now = options.now ?? Date.now
   const isFallback = currentDraw.skipCount >= MAX_QUIET_SKIPS
   const targetState: FatigueState = isFallback
     ? 'do_nothing'
@@ -77,33 +103,15 @@ export function quietlySkip(
       ? currentDraw.card.id
       : engineState.lastCardByState?.[targetState]
 
-  const { card, bags } = drawCardFromShuffleBag(targetState, deck, {
-    storage: options.storage,
-    bags: engineState.shuffleBags,
-    random: options.random,
-    excludeCardId,
-  })
-
-  const nextDraw: Draw = {
+  return commitDraw(engineState, deck, options, {
     state: targetState,
-    card,
+    excludeCardId,
     skipCount: isFallback ? MAX_QUIET_SKIPS : currentDraw.skipCount + 1,
     isFreePassFallback: isFallback,
     isLowBatteryDowngraded: isFallback
       ? false
       : currentDraw.isLowBatteryDowngraded,
-    drawnAt: now(),
-  }
-
-  return {
-    ...engineState,
-    activeDraw: nextDraw,
-    shuffleBags: bags,
-    lastCardByState: {
-      ...engineState.lastCardByState,
-      [targetState]: card.id,
-    },
-  }
+  })
 }
 
 export function switchFatigueState(
