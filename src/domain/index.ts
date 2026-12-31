@@ -1,4 +1,8 @@
 export {
+  CLOSURE_MOMENT_LINES,
+  pickClosureMomentLine,
+} from './closure'
+export {
   DEEP_LINK_STATE_PARAM,
   buildCleanUrlWithoutState,
   parseDeepLinkFatigueState,

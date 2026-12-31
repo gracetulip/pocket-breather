@@ -109,6 +109,7 @@ describe('Curated English seed deck', () => {
       /\btext someone\b/i,
       /\bpost on\b/i,
       /\byou should\b/i,
+      /\beat (?:a |some )?(?:sweet|candy|chocolate|sugar)\b/i,
     ]
 
     for (const card of SEED_DECK) {

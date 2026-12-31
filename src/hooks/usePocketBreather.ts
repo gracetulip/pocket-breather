@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import {
+  CLOSURE_MOMENT_LINES,
   LOW_BATTERY_AUTO_ARCHIVE_FADE_MS,
   SEED_DECK,
   buildCleanUrlWithoutState,
@@ -8,6 +9,7 @@ import {
   getBrowserStorage,
   loadSessionState,
   parseDeepLinkFatigueState,
+  pickClosureMomentLine,
   quietlySkip,
   readShuffleBags,
   recordSessionActivity,
@@ -100,6 +102,7 @@ export interface UsePocketBreatherResult {
   readonly activeDraw: Draw | null
   readonly isExitingEarly: boolean
   readonly isClosureMoment: boolean
+  readonly closureLine: string
   readonly cardDissolve: CardDissolveSnapshot
   readonly lowBatteryFade: LowBatteryFadeSnapshot
   readonly handleSelectState: (state: FatigueState) => void
@@ -122,6 +125,9 @@ export function usePocketBreather({
   )
   const [isExitingEarly, setIsExitingEarly] = useState(false)
   const [isClosureMoment, setIsClosureMoment] = useState(false)
+  const [closureLine, setClosureLine] = useState<string>(
+    CLOSURE_MOMENT_LINES[0],
+  )
   const transitionTimerRef = useRef<number | null>(null)
   const sessionRef = useRef<SessionState | null>(initialBoot.session)
 
@@ -293,6 +299,7 @@ export function usePocketBreather({
     clearTransitionTimer()
     recordCompletionActivity()
     setEngineState((prev) => dismissDraw(prev))
+    setClosureLine((prev) => pickClosureMomentLine(prev))
     setIsClosureMoment(true)
     transitionTimerRef.current = window.setTimeout(() => {
       transitionTimerRef.current = null
@@ -337,6 +344,7 @@ export function usePocketBreather({
     activeDraw,
     isExitingEarly,
     isClosureMoment,
+    closureLine,
     cardDissolve,
     lowBatteryFade,
     handleSelectState,

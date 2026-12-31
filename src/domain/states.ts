@@ -14,7 +14,7 @@ export const FATIGUE_STATE_META: Readonly<
   brain_fog: {
     id: 'brain_fog',
     label: 'Brain Fog',
-    whisper: 'Unfocus the screen for a minute',
+    whisper: 'A quick breath of fresh air',
     palette: {
       fill: '#CFE6E4',
       fillSecondary: '#DCE9F2',
@@ -25,7 +25,7 @@ export const FATIGUE_STATE_META: Readonly<
   a_bit_lonely: {
     id: 'a_bit_lonely',
     label: 'A Bit Lonely',
-    whisper: 'Quiet company, zero pressure',
+    whisper: 'Warm company, zero small talk',
     palette: {
       fill: '#D4E0F5',
       surfaceTint: '#F3F6FC',
@@ -35,7 +35,7 @@ export const FATIGUE_STATE_META: Readonly<
   bored_flat: {
     id: 'bored_flat',
     label: 'Bored / Flat',
-    whisper: 'A tiny spark without the noise',
+    whisper: 'A tiny spark of mischief',
     palette: {
       fill: '#F5D8C6',
       surfaceTint: '#FDF5F0',
@@ -45,7 +45,7 @@ export const FATIGUE_STATE_META: Readonly<
   do_nothing: {
     id: 'do_nothing',
     label: 'Do Nothing',
-    whisper: 'Legal permission to just pause',
+    whisper: 'Certified slacking, zero guilt',
     palette: {
       fill: '#DCE9CF',
       surfaceTint: '#F5F9F1',
@@ -55,7 +55,7 @@ export const FATIGUE_STATE_META: Readonly<
   low_battery: {
     id: 'low_battery',
     label: 'Low Battery',
-    whisper: 'Gentle warmth that fades on its own',
+    whisper: 'A gentle lift with no crash',
     palette: {
       fill: '#F7E3A8',
       surfaceTint: '#FDF9EC',

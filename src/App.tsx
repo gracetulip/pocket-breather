@@ -31,6 +31,7 @@ export default function App() {
     activeDraw,
     isExitingEarly,
     isClosureMoment,
+    closureLine,
     cardDissolve,
     lowBatteryFade,
     handleSelectState,
@@ -110,7 +111,7 @@ export default function App() {
           <h1 className="breather-title">Pocket Breather</h1>
         )}
         <p className="breather-subtitle">
-          A quiet minute away. Nothing is tracked.
+          Take a tiny breather. Zero guilt, zero tracking.
         </p>
       </header>
 
@@ -225,10 +226,10 @@ export default function App() {
             className="closure-moment"
             role="status"
             aria-live="polite"
-            aria-label="You're good to go. Tap anywhere to return to Fatigue States."
+            aria-label={`${closureLine} Tap anywhere to return to Fatigue States.`}
             onClick={handleLeaveClosure}
           >
-            <span className="closure-moment-line">You&apos;re good to go.</span>
+            <span className="closure-moment-line">{closureLine}</span>
           </button>
         ) : (
           <section
@@ -236,7 +237,7 @@ export default function App() {
             aria-labelledby="fatigue-selector-heading"
           >
             <p id="fatigue-selector-heading" className="selector-prompt">
-              How does this moment feel?
+              Pick your kind of break
             </p>
             <div className="state-pill-list">
               {FATIGUE_STATES.map((stateId) => {

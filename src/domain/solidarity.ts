@@ -6,13 +6,13 @@ export type TimeOfDayWindow =
 
 const SOLIDARITY_WHISPERS: Readonly<Record<TimeOfDayWindow, string>> = {
   morning:
-    'Quiet morning — plenty of people are easing into the day right alongside you.',
+    'Morning shift — kettles are boiling and people everywhere are easing into the day with you.',
   afternoon:
-    'Mid-afternoon lull — others are pausing at their desks this same minute.',
+    'Mid-afternoon lull — someone a few streets over is staring blankly at their mug right now too.',
   evening:
-    'Evening settling in — across town, windows are glowing and people are exhaling.',
+    'Evening glow — across town, lamps are flicking on and shoes are finally coming off.',
   late_night:
-    'Late hours feel quiet, yet you are far from the only one still awake tonight.',
+    'Night-owl hours — you are in very good company with fellow quiet minds still up tonight.',
 }
 
 export function getTimeOfDayWindow(hour: number): TimeOfDayWindow {

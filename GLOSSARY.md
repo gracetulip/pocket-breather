@@ -7,7 +7,7 @@ An emotional quick-charge and micro-break experience that gives users legal perm
 ### Core Experience
 
 **Fatigue State**:
-One of five emotional or physical entry points (`Brain Fog`, `A Bit Lonely`, `Bored / Flat`, `Do Nothing`, `Low Battery`) that anchors a **Draw** and determines its visual palette and prompt pool.
+One of five emotional or physical entry points (`Brain Fog`, `A Bit Lonely`, `Bored / Flat`, `Do Nothing`, `Low Battery`) that anchors a **Draw** and determines its visual palette, emotional tone, and prompt pool.
 _Avoid_: Mood, category, tag, mode
 
 **Break Card**:
