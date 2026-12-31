@@ -37,7 +37,7 @@ export default function App() {
     handleSwitchState,
     handleSkip,
     handleEarlyExit,
-    handleDismissClosure,
+    handleLeaveClosure,
   } = usePocketBreather({
     quietAtDesk,
     endingCue,
@@ -225,8 +225,8 @@ export default function App() {
             className="closure-moment"
             role="status"
             aria-live="polite"
-            aria-label="You're good to go. Tap to return to Fatigue States."
-            onClick={handleDismissClosure}
+            aria-label="You're good to go. Tap anywhere to return to Fatigue States."
+            onClick={handleLeaveClosure}
           >
             <span className="closure-moment-line">You&apos;re good to go.</span>
           </button>
@@ -261,18 +261,18 @@ export default function App() {
               })}
             </div>
 
-            <div className="quiet-prefs-stack">
+            <div
+              className="quiet-prefs-stack"
+              role="group"
+              aria-label="Quiet preferences"
+            >
               <SoftCueToggle
                 cadence={softCueCadence}
                 isReady={isSoftCueReady}
                 onSelectCadence={handleSelectSoftCueCadence}
               />
 
-              <div
-                className="quiet-toggles-row"
-                role="group"
-                aria-label="Quiet preferences"
-              >
+              <div className="quiet-toggles-row">
                 <button
                   type="button"
                   className={`quiet-toggle-pill${quietAtDesk ? ' quiet-toggle-pill--active' : ''}`}

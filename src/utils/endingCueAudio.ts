@@ -2,6 +2,16 @@ interface WebkitWindow extends Window {
   webkitAudioContext?: typeof AudioContext
 }
 
+const HAPTIC_PULSE_MS = 20
+const FUNDAMENTAL_HZ = 528
+const OVERTONE_HZ = 792 // 3:2 fifth above 528 Hz
+const OVERTONE_GAIN = 0.28
+const PEAK_GAIN = 0.07
+const MIN_GAIN = 0.0001
+const ATTACK_SEC = 0.06
+const RELEASE_SEC = 1.35
+const STOP_SEC = 1.4
+
 let sharedAudioContext: AudioContext | null = null
 
 function getAudioContext(): AudioContext | null {
@@ -50,7 +60,7 @@ export function playEndingCue(options: { includeHaptic?: boolean } = {}): void {
     typeof navigator.vibrate === 'function'
   ) {
     try {
-      navigator.vibrate(20)
+      navigator.vibrate(HAPTIC_PULSE_MS)
     } catch {
       // Ignore vibration failures on unsupported devices.
     }
@@ -65,22 +75,21 @@ export function playEndingCue(options: { includeHaptic?: boolean } = {}): void {
     try {
       const now = ctx.currentTime
       const master = ctx.createGain()
-      master.gain.setValueAtTime(0.0001, now)
-      master.gain.linearRampToValueAtTime(0.07, now + 0.06)
-      master.gain.exponentialRampToValueAtTime(0.0001, now + 1.35)
+      master.gain.setValueAtTime(MIN_GAIN, now)
+      master.gain.linearRampToValueAtTime(PEAK_GAIN, now + ATTACK_SEC)
+      master.gain.exponentialRampToValueAtTime(MIN_GAIN, now + RELEASE_SEC)
       master.connect(ctx.destination)
 
-      // Fundamental warm tone (E5 ~ 659.25 Hz) + soft fifth overtone
       const fundamental = ctx.createOscillator()
       fundamental.type = 'sine'
-      fundamental.frequency.setValueAtTime(528, now)
+      fundamental.frequency.setValueAtTime(FUNDAMENTAL_HZ, now)
 
       const harmonic = ctx.createOscillator()
       harmonic.type = 'sine'
-      harmonic.frequency.setValueAtTime(792, now)
+      harmonic.frequency.setValueAtTime(OVERTONE_HZ, now)
 
       const harmonicGain = ctx.createGain()
-      harmonicGain.gain.setValueAtTime(0.28, now)
+      harmonicGain.gain.setValueAtTime(OVERTONE_GAIN, now)
 
       fundamental.connect(master)
       harmonic.connect(harmonicGain)
@@ -88,8 +97,8 @@ export function playEndingCue(options: { includeHaptic?: boolean } = {}): void {
 
       fundamental.start(now)
       harmonic.start(now)
-      fundamental.stop(now + 1.4)
-      harmonic.stop(now + 1.4)
+      fundamental.stop(now + STOP_SEC)
+      harmonic.stop(now + STOP_SEC)
     } catch {
       // Ignore Web Audio scheduling errors cleanly.
     }

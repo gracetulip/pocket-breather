@@ -169,13 +169,14 @@ button {
 .selector-panel {
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 14px;
+  animation: closure-fade-in 320ms var(--ease-soft);
 }
 
 .selector-prompt {
   margin: 0;
   text-align: center;
-  font-size: 0.95rem;
+  font-size: 0.94rem;
   font-weight: 500;
   color: var(--ink-secondary);
 }
@@ -183,7 +184,7 @@ button {
 .state-pill-list {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 10px;
 }
 
 .state-pill {
@@ -192,7 +193,7 @@ button {
   display: flex;
   align-items: center;
   gap: 14px;
-  padding: 14px 18px;
+  padding: 11px 16px;
   border-radius: var(--radius-pill);
   border: 1.5px solid var(--state-border);
   background: linear-gradient(
@@ -836,10 +837,13 @@ button {
 /* Closure Moment */
 .closure-moment {
   appearance: none;
+  position: fixed;
+  inset: 0;
+  z-index: 40;
   width: 100%;
-  min-height: 220px;
+  height: 100%;
   border: none;
-  background: transparent;
+  background: var(--bg-canvas);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -869,8 +873,8 @@ button {
 
 @media (min-width: 560px) {
   .breather-shell {
-    padding-top: 44px;
-    padding-bottom: 32px;
+    padding-top: 28px;
+    padding-bottom: 24px;
   }
 
   .break-card {
@@ -886,6 +890,7 @@ button {
   .break-card[data-fatigue-state='low_battery']:not([data-downgraded='true'])
     .break-card-doodle-wrap,
   .closure-moment,
+  .selector-panel,
   .state-pill,
   .state-switcher,
   .state-switcher-toggle,
@@ -902,6 +907,7 @@ button {
     transition: none;
   }
 
+  .break-card::before,
   .state-pill:hover,
   .state-pill:active,
   .btn-skip:active,

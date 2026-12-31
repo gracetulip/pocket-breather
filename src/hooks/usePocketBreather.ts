@@ -6,7 +6,6 @@ import {
   createInitialState,
   dismissDraw,
   getBrowserStorage,
-  loadQuietPreferences,
   loadSessionState,
   parseDeepLinkFatigueState,
   quietlySkip,
@@ -43,7 +42,7 @@ interface BootState {
   readonly cleanUrl: string | null
 }
 
-function createInitialBootState(): BootState {
+function createInitialBootState(quietAtDesk: boolean): BootState {
   if (typeof window === 'undefined') {
     return {
       engineState: createInitialState(),
@@ -63,7 +62,6 @@ function createInitialBootState(): BootState {
 
   const now = Date.now()
   const storage = getBrowserStorage()
-  const { quietAtDesk } = loadQuietPreferences(storage)
   const currentSession = loadSessionState(storage)
   const { session, isLowBatteryDowngraded } = recordSessionDraw(
     currentSession,
@@ -108,7 +106,7 @@ export interface UsePocketBreatherResult {
   readonly handleSwitchState: (state: FatigueState) => void
   readonly handleSkip: () => void
   readonly handleEarlyExit: () => void
-  readonly handleDismissClosure: () => void
+  readonly handleLeaveClosure: () => void
 }
 
 export function usePocketBreather({
@@ -116,36 +114,25 @@ export function usePocketBreather({
   endingCue = false,
   onComplete,
 }: UsePocketBreatherOptions = {}): UsePocketBreatherResult {
-  const [initialBoot] = useState<BootState>(createInitialBootState)
+  const [initialBoot] = useState<BootState>(() =>
+    createInitialBootState(quietAtDesk),
+  )
   const [engineState, setEngineState] = useState<DrawEngineState>(
     initialBoot.engineState,
   )
   const [isExitingEarly, setIsExitingEarly] = useState(false)
   const [isClosureMoment, setIsClosureMoment] = useState(false)
-  const exitTimerRef = useRef<number | null>(null)
-  const closureTimerRef = useRef<number | null>(null)
+  const transitionTimerRef = useRef<number | null>(null)
   const sessionRef = useRef<SessionState | null>(initialBoot.session)
 
-  const clearExitTimer = useCallback(() => {
-    if (exitTimerRef.current !== null) {
-      window.clearTimeout(exitTimerRef.current)
-      exitTimerRef.current = null
+  const clearTransitionTimer = useCallback(() => {
+    if (transitionTimerRef.current !== null) {
+      window.clearTimeout(transitionTimerRef.current)
+      transitionTimerRef.current = null
     }
   }, [])
 
-  const clearClosureTimer = useCallback(() => {
-    if (closureTimerRef.current !== null) {
-      window.clearTimeout(closureTimerRef.current)
-      closureTimerRef.current = null
-    }
-  }, [])
-
-  useEffect(() => {
-    return () => {
-      clearExitTimer()
-      clearClosureTimer()
-    }
-  }, [clearClosureTimer, clearExitTimer])
+  useEffect(() => clearTransitionTimer, [clearTransitionTimer])
 
   useEffect(() => {
     if (typeof window === 'undefined' || initialBoot.cleanUrl === null) {
@@ -189,8 +176,7 @@ export function usePocketBreather({
         options: DrawOptions,
       ) => DrawEngineState,
     ) => {
-      clearExitTimer()
-      clearClosureTimer()
+      clearTransitionTimer()
       setIsExitingEarly(false)
       setIsClosureMoment(false)
       if (endingCue) {
@@ -215,7 +201,7 @@ export function usePocketBreather({
         }),
       )
     },
-    [clearClosureTimer, clearExitTimer, endingCue, quietAtDesk],
+    [clearTransitionTimer, endingCue, quietAtDesk],
   )
 
   const handleSelectState = useCallback(
@@ -268,34 +254,31 @@ export function usePocketBreather({
     if (engineState.activeDraw === null || isExitingEarly) {
       return
     }
-    clearClosureTimer()
+    clearTransitionTimer()
     setIsClosureMoment(false)
     recordCompletionActivity()
     if (prefersReducedMotion()) {
-      clearExitTimer()
       setEngineState((prev) => dismissDraw(prev))
       return
     }
 
     setIsExitingEarly(true)
-    clearExitTimer()
-    exitTimerRef.current = window.setTimeout(() => {
-      exitTimerRef.current = null
+    transitionTimerRef.current = window.setTimeout(() => {
+      transitionTimerRef.current = null
       setEngineState((prev) => dismissDraw(prev))
       setIsExitingEarly(false)
     }, LOW_BATTERY_AUTO_ARCHIVE_FADE_MS)
   }, [
-    clearClosureTimer,
-    clearExitTimer,
+    clearTransitionTimer,
     engineState.activeDraw,
     isExitingEarly,
     recordCompletionActivity,
   ])
 
-  const handleDismissClosure = useCallback(() => {
-    clearClosureTimer()
+  const handleLeaveClosure = useCallback(() => {
+    clearTransitionTimer()
     setIsClosureMoment(false)
-  }, [clearClosureTimer])
+  }, [clearTransitionTimer])
 
   const handleDissolveStart = useCallback(() => {
     if (endingCue && !isExitingEarly) {
@@ -307,18 +290,16 @@ export function usePocketBreather({
     if (engineState.activeDraw === null || isExitingEarly) {
       return
     }
-    clearExitTimer()
+    clearTransitionTimer()
     recordCompletionActivity()
     setEngineState((prev) => dismissDraw(prev))
     setIsClosureMoment(true)
-    clearClosureTimer()
-    closureTimerRef.current = window.setTimeout(() => {
-      closureTimerRef.current = null
+    transitionTimerRef.current = window.setTimeout(() => {
+      transitionTimerRef.current = null
       setIsClosureMoment(false)
     }, CLOSURE_MOMENT_MS)
   }, [
-    clearClosureTimer,
-    clearExitTimer,
+    clearTransitionTimer,
     engineState.activeDraw,
     isExitingEarly,
     recordCompletionActivity,
@@ -337,12 +318,12 @@ export function usePocketBreather({
       if (activeDraw) {
         handleEarlyExit()
       } else if (isClosureMoment) {
-        handleDismissClosure()
+        handleLeaveClosure()
       }
     }
     window.addEventListener('keydown', handleKeyDown)
     return () => window.removeEventListener('keydown', handleKeyDown)
-  }, [activeDraw, handleDismissClosure, handleEarlyExit, isClosureMoment])
+  }, [activeDraw, handleEarlyExit, handleLeaveClosure, isClosureMoment])
 
   const { dissolve: cardDissolve, lowBatteryFade } = useBreakCardLifecycle(
     activeDraw,
@@ -362,6 +343,6 @@ export function usePocketBreather({
     handleSwitchState,
     handleSkip,
     handleEarlyExit,
-    handleDismissClosure,
+    handleLeaveClosure,
   }
 }

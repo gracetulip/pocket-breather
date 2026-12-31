@@ -90,10 +90,11 @@ export function drawCardFromShuffleBag(
     throw new Error(`No Break Cards available for Fatigue State "${state}".`)
   }
 
-  const stealthCards = options.deskStealthOnly
+  const deskStealthCards = options.deskStealthOnly
     ? stateCards.filter((card) => card.scenes.includes('desk_stealth'))
     : stateCards
-  const matchingCards = stealthCards.length > 0 ? stealthCards : stateCards
+  const matchingCards =
+    deskStealthCards.length > 0 ? deskStealthCards : stateCards
 
   const cardById = new Map(matchingCards.map((card) => [card.id, card]))
   const random = options.random ?? Math.random

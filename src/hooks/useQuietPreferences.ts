@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react'
+import { useCallback, useRef, useState } from 'react'
 import {
   getBrowserStorage,
   loadQuietPreferences,
@@ -16,32 +16,31 @@ export function useQuietPreferences(): UseQuietPreferencesResult {
   const [prefs, setPrefs] = useState<QuietPreferences>(() =>
     loadQuietPreferences(getBrowserStorage()),
   )
+  const prefsRef = useRef<QuietPreferences>(prefs)
 
   const toggleQuietAtDesk = useCallback(() => {
-    setPrefs((prev) => {
-      const next: QuietPreferences = {
-        ...prev,
-        quietAtDesk: !prev.quietAtDesk,
-      }
-      saveQuietPreferences(next, getBrowserStorage())
-      return next
-    })
+    const next: QuietPreferences = {
+      ...prefsRef.current,
+      quietAtDesk: !prefsRef.current.quietAtDesk,
+    }
+    prefsRef.current = next
+    setPrefs(next)
+    saveQuietPreferences(next, getBrowserStorage())
   }, [])
 
   const toggleEndingCue = useCallback(() => {
-    setPrefs((prev) => {
-      const nextEnabled = !prev.endingCue
-      const next: QuietPreferences = {
-        ...prev,
-        endingCue: nextEnabled,
-      }
-      saveQuietPreferences(next, getBrowserStorage())
-      if (nextEnabled) {
-        primeEndingCueAudio()
-        playEndingCue({ includeHaptic: false })
-      }
-      return next
-    })
+    const nextEnabled = !prefsRef.current.endingCue
+    const next: QuietPreferences = {
+      ...prefsRef.current,
+      endingCue: nextEnabled,
+    }
+    prefsRef.current = next
+    setPrefs(next)
+    saveQuietPreferences(next, getBrowserStorage())
+    if (nextEnabled) {
+      primeEndingCueAudio()
+      playEndingCue({ includeHaptic: false })
+    }
   }, [])
 
   return {

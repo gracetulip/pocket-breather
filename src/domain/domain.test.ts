@@ -132,10 +132,10 @@ describe('Curated English seed deck', () => {
 
   it('guarantees at least 3 genuinely invisible desk_stealth cards per Fatigue State and excludes visibly noticeable motions', () => {
     for (const state of FATIGUE_STATES) {
-      const stealthCards = SEED_DECK.filter(
+      const deskStealthCards = SEED_DECK.filter(
         (card) => card.state === state && card.scenes.includes('desk_stealth'),
       )
-      expect(stealthCards.length).toBeGreaterThanOrEqual(3)
+      expect(deskStealthCards.length).toBeGreaterThanOrEqual(3)
     }
 
     const noticeableIds = ['bf-05', 'lb-03', 'lb-04']

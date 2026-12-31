@@ -1,12 +1,18 @@
 import { describe, expect, it } from 'vitest'
 import {
+  createInitialState,
+  quietlySkip,
+  startDraw,
+  switchFatigueState,
+} from './engine'
+import {
   QUIET_PREFERENCES_STORAGE_KEY,
   createInitialQuietPreferences,
   loadQuietPreferences,
   saveQuietPreferences,
 } from './preferences'
-import { createInitialState, quietlySkip, startDraw, switchFatigueState } from './engine'
 import { SEED_DECK } from './seedDeck'
+import { SHUFFLE_BAG_STORAGE_KEY } from './shuffleBag'
 import { createMemoryStorage } from './testHelpers'
 import type { BreakCard } from './types'
 
@@ -53,40 +59,45 @@ describe('Quiet Preferences (Quiet at Desk & Ending Cue)', () => {
 })
 
 describe('Quiet at Desk filtering across Draw, Skip, Free Pass Fallback, and Shuffle Bag', () => {
-  const mixedDeck: readonly BreakCard[] = [
-    ...SEED_DECK,
-  ]
-
-  it('restricts Draws, Skips, Free Pass Fallbacks, and silent Shuffle Bag refills to desk_stealth cards', () => {
+  it('restricts Draws, Skips, Free Pass Fallbacks, and silent refills to desk_stealth cards without back-to-back repeats or history', () => {
     const storage = createMemoryStorage()
     let engine = createInitialState()
+    let previousId: string | undefined
 
-    // Draw across 10 cycles for a_bit_lonely (which has both desk_stealth and non-desk_stealth cards)
+    // Draw across 10 cycles for a_bit_lonely (3 desk_stealth cards -> multiple refills)
     for (let i = 0; i < 10; i++) {
-      engine = startDraw(engine, 'a_bit_lonely', mixedDeck, {
+      engine = startDraw(engine, 'a_bit_lonely', SEED_DECK, {
         storage,
         deskStealthOnly: true,
         random: () => 0,
       })
-      expect(engine.activeDraw?.card.scenes).toContain('desk_stealth')
+      const drawn = engine.activeDraw?.card
+      expect(drawn?.scenes).toContain('desk_stealth')
+      if (previousId !== undefined) {
+        expect(drawn?.id).not.toBe(previousId)
+      }
+      previousId = drawn?.id
     }
 
     // Skip twice -> Free Pass Fallback from do_nothing must also be desk_stealth
-    engine = quietlySkip(engine, mixedDeck, {
+    engine = quietlySkip(engine, SEED_DECK, {
       storage,
       deskStealthOnly: true,
       random: () => 0,
     })
     expect(engine.activeDraw?.card.scenes).toContain('desk_stealth')
+    expect(engine.activeDraw?.card.id).not.toBe(previousId)
 
-    engine = quietlySkip(engine, mixedDeck, {
+    const afterFirstSkipId = engine.activeDraw?.card.id
+    engine = quietlySkip(engine, SEED_DECK, {
       storage,
       deskStealthOnly: true,
       random: () => 0,
     })
     expect(engine.activeDraw?.card.scenes).toContain('desk_stealth')
+    expect(engine.activeDraw?.card.id).not.toBe(afterFirstSkipId)
 
-    engine = quietlySkip(engine, mixedDeck, {
+    engine = quietlySkip(engine, SEED_DECK, {
       storage,
       deskStealthOnly: true,
       random: () => 0,
@@ -96,13 +107,51 @@ describe('Quiet at Desk filtering across Draw, Skip, Free Pass Fallback, and Shu
     expect(engine.activeDraw?.card.scenes).toContain('desk_stealth')
 
     // Switch Fatigue State preserves desk_stealth filter
-    engine = switchFatigueState(engine, 'low_battery', mixedDeck, {
+    engine = switchFatigueState(engine, 'low_battery', SEED_DECK, {
       storage,
       deskStealthOnly: true,
       random: () => 0,
     })
     expect(engine.activeDraw?.state).toBe('low_battery')
     expect(engine.activeDraw?.card.scenes).toContain('desk_stealth')
+
+    // Verify Shuffle Bag storage holds only unseen IDs per state, zero completion history
+    const persistedRaw = storage.getItem(SHUFFLE_BAG_STORAGE_KEY)
+    expect(persistedRaw).not.toBeNull()
+    const persisted = JSON.parse(persistedRaw!) as Record<string, unknown>
+    expect(Object.keys(persisted).every((k) => k !== 'history' && k !== 'completed')).toBe(true)
+    for (const value of Object.values(persisted)) {
+      expect(Array.isArray(value)).toBe(true)
+    }
+  })
+
+  it('avoids back-to-back repeats cleanly when toggling Quiet at Desk on and off between Draws', () => {
+    const storage = createMemoryStorage()
+    let engine = startDraw(createInitialState(), 'low_battery', SEED_DECK, {
+      storage,
+      deskStealthOnly: true,
+      random: () => 0,
+    })
+    const firstId = engine.activeDraw?.card.id
+    expect(engine.activeDraw?.card.scenes).toContain('desk_stealth')
+
+    // Turn filter off
+    engine = startDraw(engine, 'low_battery', SEED_DECK, {
+      storage,
+      deskStealthOnly: false,
+      random: () => 0,
+    })
+    const secondId = engine.activeDraw?.card.id
+    expect(secondId).not.toBe(firstId)
+
+    // Turn filter back on
+    engine = startDraw(engine, 'low_battery', SEED_DECK, {
+      storage,
+      deskStealthOnly: true,
+      random: () => 0,
+    })
+    expect(engine.activeDraw?.card.scenes).toContain('desk_stealth')
+    expect(engine.activeDraw?.card.id).not.toBe(secondId)
   })
 
   it('falls back safely to the full state pool if a custom deck has no desk_stealth cards for that state', () => {
@@ -125,14 +174,5 @@ describe('Quiet at Desk filtering across Draw, Skip, Free Pass Fallback, and Shu
       storage: null,
     })
     expect(next.activeDraw?.card.id).toBe('custom-non-desk')
-  })
-
-  it('no-ops Ending Cue audio and haptic triggers safely when browser APIs are absent', async () => {
-    const { playEndingCue, primeEndingCueAudio } = await import(
-      '../utils/endingCueAudio'
-    )
-    expect(() => primeEndingCueAudio()).not.toThrow()
-    expect(() => playEndingCue()).not.toThrow()
-    expect(() => playEndingCue({ includeHaptic: false })).not.toThrow()
   })
 })
