@@ -7,9 +7,12 @@ import {
   SEED_DECK,
   createInitialState,
   dismissDraw,
+  quietlySkip,
   startDraw,
+  switchFatigueState,
   type DrawEngineState,
   type FatigueState,
+  type StorageAdapter,
 } from './domain'
 import { useInstallPrompt } from './hooks/useInstallPrompt'
 
@@ -20,6 +23,17 @@ function prefersReducedMotion(): boolean {
     return false
   }
   return window.matchMedia('(prefers-reduced-motion: reduce)').matches
+}
+
+function getBrowserStorage(): StorageAdapter | null {
+  if (typeof window === 'undefined') {
+    return null
+  }
+  try {
+    return window.localStorage
+  } catch {
+    return null
+  }
 }
 
 export default function App() {
@@ -42,10 +56,33 @@ export default function App() {
     (state: FatigueState) => {
       clearDismissTimer()
       setIsDismissing(false)
-      setEngineState((prev) => startDraw(prev, state, SEED_DECK))
+      const storage = getBrowserStorage()
+      setEngineState((prev) => startDraw(prev, state, SEED_DECK, { storage }))
     },
     [clearDismissTimer],
   )
+
+  const handleSwitchState = useCallback(
+    (state: FatigueState) => {
+      if (isDismissing) {
+        return
+      }
+      clearDismissTimer()
+      const storage = getBrowserStorage()
+      setEngineState((prev) =>
+        switchFatigueState(prev, state, SEED_DECK, { storage }),
+      )
+    },
+    [clearDismissTimer, isDismissing],
+  )
+
+  const handleQuietlySkip = useCallback(() => {
+    if (engineState.activeDraw === null || isDismissing) {
+      return
+    }
+    const storage = getBrowserStorage()
+    setEngineState((prev) => quietlySkip(prev, SEED_DECK, { storage }))
+  }, [engineState.activeDraw, isDismissing])
 
   const handleDismiss = useCallback(() => {
     if (engineState.activeDraw === null || isDismissing) {
@@ -81,39 +118,84 @@ export default function App() {
 
       <main className="breather-main">
         {activeDraw && activeMeta ? (
-          <article
-            key={activeDraw.card.id}
-            className={`break-card${isDismissing ? ' break-card--dismissing' : ''}`}
-            data-fatigue-state={activeDraw.state}
-            aria-label={`${activeMeta.label} Break Card`}
-          >
-            <span className="break-card-badge">{activeMeta.label}</span>
+          <div className="draw-stage">
+            <nav
+              className="state-switcher"
+              aria-label="Switch Fatigue State"
+            >
+              {FATIGUE_STATES.map((stateId) => {
+                const meta = FATIGUE_STATE_META[stateId]
+                const isCurrent =
+                  !activeDraw.isFreePassFallback && activeDraw.state === stateId
+                return (
+                  <button
+                    key={stateId}
+                    type="button"
+                    className={`state-switcher-pill${isCurrent ? ' state-switcher-pill--active' : ''}`}
+                    data-fatigue-state={stateId}
+                    aria-current={isCurrent ? 'true' : undefined}
+                    onClick={() => handleSwitchState(stateId)}
+                    disabled={isDismissing}
+                  >
+                    {meta.label}
+                  </button>
+                )
+              })}
+            </nav>
 
-            <div className="break-card-doodle-wrap">
-              <CozyDoodle
-                state={activeDraw.state}
-                size={64}
-                downgraded={activeDraw.isLowBatteryDowngraded}
-              />
-            </div>
+            <article
+              key={`${activeDraw.card.id}-${activeDraw.drawnAt}`}
+              className={`break-card${isDismissing ? ' break-card--dismissing' : ''}`}
+              data-fatigue-state={activeDraw.state}
+              data-free-pass-fallback={
+                activeDraw.isFreePassFallback ? 'true' : 'false'
+              }
+              aria-label={`${activeMeta.label} Break Card`}
+            >
+              <span className="break-card-badge">
+                {activeDraw.isFreePassFallback
+                  ? `${activeMeta.label} · Free Pass`
+                  : activeMeta.label}
+              </span>
 
-            <p className="break-card-text">{activeDraw.card.text}</p>
+              <div className="break-card-doodle-wrap">
+                <CozyDoodle
+                  state={activeDraw.state}
+                  size={64}
+                  downgraded={activeDraw.isLowBatteryDowngraded}
+                />
+              </div>
 
-            <p className="break-card-meta">
-              About {activeDraw.card.duration_sec}s · zero pressure
-            </p>
+              <p className="break-card-text">{activeDraw.card.text}</p>
 
-            <div className="break-card-actions">
-              <button
-                type="button"
-                className="btn btn-dismiss"
-                onClick={handleDismiss}
-                disabled={isDismissing}
+              <p className="break-card-meta">
+                About {activeDraw.card.duration_sec}s · zero pressure
+              </p>
+
+              <div
+                className={`break-card-actions${activeDraw.isFreePassFallback ? ' break-card-actions--single' : ''}`}
               >
-                Done / Dismiss
-              </button>
-            </div>
-          </article>
+                <button
+                  type="button"
+                  className="btn btn-dismiss"
+                  onClick={handleDismiss}
+                  disabled={isDismissing}
+                >
+                  Done / Dismiss
+                </button>
+                {!activeDraw.isFreePassFallback && (
+                  <button
+                    type="button"
+                    className="btn btn-skip"
+                    onClick={handleQuietlySkip}
+                    disabled={isDismissing}
+                  >
+                    Quietly Skip
+                  </button>
+                )}
+              </div>
+            </article>
+          </div>
         ) : (
           <section
             className="selector-panel"
