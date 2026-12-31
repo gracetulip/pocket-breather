@@ -2,14 +2,19 @@ import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vite'
 import { VitePWA } from 'vite-plugin-pwa'
 
+const rawBase = process.env.VITE_BASE_PATH ?? '/'
+const base = rawBase.endsWith('/') ? rawBase : `${rawBase}/`
+
 // https://vite.dev/config/
 export default defineConfig({
+  base,
   plugins: [
     react(),
     VitePWA({
       registerType: 'prompt',
       includeAssets: ['favicon.ico', 'favicon.svg', 'apple-touch-icon.png'],
       manifest: {
+        id: base,
         name: 'Pocket Breather',
         short_name: 'Pocket Breather',
         description:
@@ -18,42 +23,42 @@ export default defineConfig({
         background_color: '#FBF7F0',
         display: 'standalone',
         orientation: 'portrait-primary',
-        scope: '/',
-        start_url: '/',
+        scope: base,
+        start_url: base,
         shortcuts: [
           {
             name: 'Brain Fog',
             short_name: 'Brain Fog',
             description: 'Draw a Brain Fog Break Card',
-            url: '/?state=brain_fog',
+            url: `${base}?state=brain_fog`,
             icons: [{ src: 'pwa-192x192.png', sizes: '192x192', type: 'image/png' }],
           },
           {
             name: 'A Bit Lonely',
             short_name: 'Lonely',
             description: 'Draw an A Bit Lonely Break Card',
-            url: '/?state=a_bit_lonely',
+            url: `${base}?state=a_bit_lonely`,
             icons: [{ src: 'pwa-192x192.png', sizes: '192x192', type: 'image/png' }],
           },
           {
             name: 'Bored / Flat',
             short_name: 'Bored',
             description: 'Draw a Bored / Flat Break Card',
-            url: '/?state=bored_flat',
+            url: `${base}?state=bored_flat`,
             icons: [{ src: 'pwa-192x192.png', sizes: '192x192', type: 'image/png' }],
           },
           {
             name: 'Do Nothing',
             short_name: 'Do Nothing',
             description: 'Draw a Do Nothing Break Card',
-            url: '/?state=do_nothing',
+            url: `${base}?state=do_nothing`,
             icons: [{ src: 'pwa-192x192.png', sizes: '192x192', type: 'image/png' }],
           },
           {
             name: 'Low Battery',
             short_name: 'Low Battery',
             description: 'Draw a Low Battery Break Card',
-            url: '/?state=low_battery',
+            url: `${base}?state=low_battery`,
             icons: [{ src: 'pwa-192x192.png', sizes: '192x192', type: 'image/png' }],
           },
         ],

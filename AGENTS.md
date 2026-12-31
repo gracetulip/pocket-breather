@@ -4,7 +4,7 @@
 
 ### Issue tracker
 
-GitHub Issues on `gracetulip/pwa-app` (managed with the `gh` CLI). See `docs/agents/issue-tracker.md`.
+GitHub Issues on `gracetulip/pocket-breather` (managed with the `gh` CLI). See `docs/agents/issue-tracker.md`.
 
 ### Triage labels
 
