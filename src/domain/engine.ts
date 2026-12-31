@@ -36,6 +36,7 @@ function commitDraw(
     bags: engineState.shuffleBags,
     random: options.random,
     excludeCardId: params.excludeCardId,
+    deskStealthOnly: options.deskStealthOnly,
   })
 
   const nextDraw: Draw = {

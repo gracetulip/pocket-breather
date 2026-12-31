@@ -6,6 +6,7 @@ import {
   createInitialState,
   dismissDraw,
   getBrowserStorage,
+  loadQuietPreferences,
   loadSessionState,
   parseDeepLinkFatigueState,
   quietlySkip,
@@ -24,7 +25,10 @@ import {
   type LowBatteryFadeSnapshot,
   type SessionState,
 } from '../domain'
+import { playEndingCue, primeEndingCueAudio } from '../utils/endingCueAudio'
 import { useBreakCardLifecycle } from './useBreakCardLifecycle'
+
+export const CLOSURE_MOMENT_MS = 2_000
 
 function prefersReducedMotion(): boolean {
   if (typeof window === 'undefined' || !('matchMedia' in window)) {
@@ -59,6 +63,7 @@ function createInitialBootState(): BootState {
 
   const now = Date.now()
   const storage = getBrowserStorage()
+  const { quietAtDesk } = loadQuietPreferences(storage)
   const currentSession = loadSessionState(storage)
   const { session, isLowBatteryDowngraded } = recordSessionDraw(
     currentSession,
@@ -75,6 +80,7 @@ function createInitialBootState(): BootState {
       now: () => now,
       storage: null,
       isLowBatteryDowngraded,
+      deskStealthOnly: quietAtDesk,
     },
   )
   const cleanUrl = buildCleanUrlWithoutState(
@@ -87,21 +93,27 @@ function createInitialBootState(): BootState {
 }
 
 export interface UsePocketBreatherOptions {
+  readonly quietAtDesk?: boolean
+  readonly endingCue?: boolean
   readonly onComplete?: () => void
 }
 
 export interface UsePocketBreatherResult {
   readonly activeDraw: Draw | null
   readonly isExitingEarly: boolean
+  readonly isClosureMoment: boolean
   readonly cardDissolve: CardDissolveSnapshot
   readonly lowBatteryFade: LowBatteryFadeSnapshot
   readonly handleSelectState: (state: FatigueState) => void
   readonly handleSwitchState: (state: FatigueState) => void
   readonly handleSkip: () => void
   readonly handleEarlyExit: () => void
+  readonly handleDismissClosure: () => void
 }
 
 export function usePocketBreather({
+  quietAtDesk = false,
+  endingCue = false,
   onComplete,
 }: UsePocketBreatherOptions = {}): UsePocketBreatherResult {
   const [initialBoot] = useState<BootState>(createInitialBootState)
@@ -109,7 +121,9 @@ export function usePocketBreather({
     initialBoot.engineState,
   )
   const [isExitingEarly, setIsExitingEarly] = useState(false)
+  const [isClosureMoment, setIsClosureMoment] = useState(false)
   const exitTimerRef = useRef<number | null>(null)
+  const closureTimerRef = useRef<number | null>(null)
   const sessionRef = useRef<SessionState | null>(initialBoot.session)
 
   const clearExitTimer = useCallback(() => {
@@ -119,7 +133,19 @@ export function usePocketBreather({
     }
   }, [])
 
-  useEffect(() => clearExitTimer, [clearExitTimer])
+  const clearClosureTimer = useCallback(() => {
+    if (closureTimerRef.current !== null) {
+      window.clearTimeout(closureTimerRef.current)
+      closureTimerRef.current = null
+    }
+  }, [])
+
+  useEffect(() => {
+    return () => {
+      clearExitTimer()
+      clearClosureTimer()
+    }
+  }, [clearClosureTimer, clearExitTimer])
 
   useEffect(() => {
     if (typeof window === 'undefined' || initialBoot.cleanUrl === null) {
@@ -164,7 +190,12 @@ export function usePocketBreather({
       ) => DrawEngineState,
     ) => {
       clearExitTimer()
+      clearClosureTimer()
       setIsExitingEarly(false)
+      setIsClosureMoment(false)
+      if (endingCue) {
+        primeEndingCueAudio()
+      }
       const now = Date.now()
       const storage = getBrowserStorage()
       const currentSession = sessionRef.current ?? loadSessionState(storage)
@@ -180,10 +211,11 @@ export function usePocketBreather({
           now: () => now,
           storage,
           isLowBatteryDowngraded,
+          deskStealthOnly: quietAtDesk,
         }),
       )
     },
-    [clearExitTimer],
+    [clearClosureTimer, clearExitTimer, endingCue, quietAtDesk],
   )
 
   const handleSelectState = useCallback(
@@ -224,14 +256,20 @@ export function usePocketBreather({
     const currentSession = sessionRef.current ?? loadSessionState(storage)
     sessionRef.current = recordSessionActivity(currentSession, now, storage)
     setEngineState((prev) =>
-      quietlySkip(prev, SEED_DECK, { now: () => now, storage }),
+      quietlySkip(prev, SEED_DECK, {
+        now: () => now,
+        storage,
+        deskStealthOnly: quietAtDesk,
+      }),
     )
-  }, [engineState.activeDraw, isExitingEarly])
+  }, [engineState.activeDraw, isExitingEarly, quietAtDesk])
 
   const handleEarlyExit = useCallback(() => {
     if (engineState.activeDraw === null || isExitingEarly) {
       return
     }
+    clearClosureTimer()
+    setIsClosureMoment(false)
     recordCompletionActivity()
     if (prefersReducedMotion()) {
       clearExitTimer()
@@ -247,11 +285,23 @@ export function usePocketBreather({
       setIsExitingEarly(false)
     }, LOW_BATTERY_AUTO_ARCHIVE_FADE_MS)
   }, [
+    clearClosureTimer,
     clearExitTimer,
     engineState.activeDraw,
     isExitingEarly,
     recordCompletionActivity,
   ])
+
+  const handleDismissClosure = useCallback(() => {
+    clearClosureTimer()
+    setIsClosureMoment(false)
+  }, [clearClosureTimer])
+
+  const handleDissolveStart = useCallback(() => {
+    if (endingCue && !isExitingEarly) {
+      playEndingCue()
+    }
+  }, [endingCue, isExitingEarly])
 
   const handleDissolveComplete = useCallback(() => {
     if (engineState.activeDraw === null || isExitingEarly) {
@@ -260,7 +310,14 @@ export function usePocketBreather({
     clearExitTimer()
     recordCompletionActivity()
     setEngineState((prev) => dismissDraw(prev))
+    setIsClosureMoment(true)
+    clearClosureTimer()
+    closureTimerRef.current = window.setTimeout(() => {
+      closureTimerRef.current = null
+      setIsClosureMoment(false)
+    }, CLOSURE_MOMENT_MS)
   }, [
+    clearClosureTimer,
     clearExitTimer,
     engineState.activeDraw,
     isExitingEarly,
@@ -270,31 +327,41 @@ export function usePocketBreather({
   const activeDraw = engineState.activeDraw
 
   useEffect(() => {
-    if (!activeDraw) {
+    if (!activeDraw && !isClosureMoment) {
       return
     }
     const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
+      if (event.key !== 'Escape') {
+        return
+      }
+      if (activeDraw) {
         handleEarlyExit()
+      } else if (isClosureMoment) {
+        handleDismissClosure()
       }
     }
     window.addEventListener('keydown', handleKeyDown)
     return () => window.removeEventListener('keydown', handleKeyDown)
-  }, [activeDraw, handleEarlyExit])
+  }, [activeDraw, handleDismissClosure, handleEarlyExit, isClosureMoment])
 
   const { dissolve: cardDissolve, lowBatteryFade } = useBreakCardLifecycle(
     activeDraw,
-    handleDissolveComplete,
+    {
+      onDissolveStart: handleDissolveStart,
+      onDissolveComplete: handleDissolveComplete,
+    },
   )
 
   return {
     activeDraw,
     isExitingEarly,
+    isClosureMoment,
     cardDissolve,
     lowBatteryFade,
     handleSelectState,
     handleSwitchState,
     handleSkip,
     handleEarlyExit,
+    handleDismissClosure,
   }
 }

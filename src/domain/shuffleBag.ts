@@ -11,6 +11,7 @@ export interface ShuffleBagDrawOptions {
   readonly bags?: ShuffleBagMap
   readonly random?: () => number
   readonly excludeCardId?: string
+  readonly deskStealthOnly?: boolean
 }
 
 export interface ShuffleBagDrawResult {
@@ -84,10 +85,15 @@ export function drawCardFromShuffleBag(
   deck: readonly BreakCard[],
   options: ShuffleBagDrawOptions = {},
 ): ShuffleBagDrawResult {
-  const matchingCards = deck.filter((card) => card.state === state)
-  if (matchingCards.length === 0) {
+  const stateCards = deck.filter((card) => card.state === state)
+  if (stateCards.length === 0) {
     throw new Error(`No Break Cards available for Fatigue State "${state}".`)
   }
+
+  const stealthCards = options.deskStealthOnly
+    ? stateCards.filter((card) => card.scenes.includes('desk_stealth'))
+    : stateCards
+  const matchingCards = stealthCards.length > 0 ? stealthCards : stateCards
 
   const cardById = new Map(matchingCards.map((card) => [card.id, card]))
   const random = options.random ?? Math.random

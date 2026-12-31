@@ -13,6 +13,7 @@ export interface CardDissolveSnapshot {
   readonly durationMs: number
   readonly elapsedMs: number
   readonly remainingSec: number
+  readonly remainingProgress: number
   readonly dissolveProgress: number
   readonly isDissolving: boolean
   readonly isCompleted: boolean
@@ -27,6 +28,7 @@ const INACTIVE_DISSOLVE_SNAPSHOT: CardDissolveSnapshot = {
   durationMs: 0,
   elapsedMs: 0,
   remainingSec: 0,
+  remainingProgress: 0,
   dissolveProgress: 0,
   isDissolving: false,
   isCompleted: false,
@@ -45,11 +47,13 @@ export function evaluateCardDissolve(
   const elapsedMs = Math.max(0, nowMs - draw.drawnAt)
 
   if (elapsedMs < durationMs) {
+    const remainingMs = durationMs - elapsedMs
     return {
       phase: 'active',
       durationMs,
       elapsedMs,
-      remainingSec: Math.ceil((durationMs - elapsedMs) / 1_000),
+      remainingSec: Math.ceil(remainingMs / 1_000),
+      remainingProgress: durationMs > 0 ? remainingMs / durationMs : 0,
       dissolveProgress: 0,
       isDissolving: false,
       isCompleted: false,
@@ -62,6 +66,7 @@ export function evaluateCardDissolve(
       durationMs,
       elapsedMs,
       remainingSec: 0,
+      remainingProgress: 0,
       dissolveProgress: 1,
       isDissolving: false,
       isCompleted: true,
@@ -75,6 +80,7 @@ export function evaluateCardDissolve(
     durationMs,
     elapsedMs,
     remainingSec: 0,
+    remainingProgress: 0,
     dissolveProgress,
     isDissolving: true,
     isCompleted: false,

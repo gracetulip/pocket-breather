@@ -16,6 +16,11 @@ function prefersReducedMotion(): boolean {
   return window.matchMedia('(prefers-reduced-motion: reduce)').matches
 }
 
+export interface BreakCardLifecycleCallbacks {
+  readonly onDissolveStart?: () => void
+  readonly onDissolveComplete: () => void
+}
+
 export interface BreakCardLifecycleSnapshot {
   readonly dissolve: CardDissolveSnapshot
   readonly lowBatteryFade: LowBatteryFadeSnapshot
@@ -23,19 +28,21 @@ export interface BreakCardLifecycleSnapshot {
 
 export function useBreakCardLifecycle(
   activeDraw: Draw | null,
-  onDissolveComplete: () => void,
+  callbacks: BreakCardLifecycleCallbacks,
 ): BreakCardLifecycleSnapshot {
   const [nowMs, setNowMs] = useState<number>(() => Date.now())
+  const dissolveStartedDrawAtRef = useRef<number | null>(null)
   const completedDrawAtRef = useRef<number | null>(null)
-  const onDissolveCompleteRef = useRef(onDissolveComplete)
+  const callbacksRef = useRef(callbacks)
 
   useEffect(() => {
-    onDissolveCompleteRef.current = onDissolveComplete
-  }, [onDissolveComplete])
+    callbacksRef.current = callbacks
+  }, [callbacks])
 
   const drawnAt = activeDraw?.drawnAt ?? null
 
   useEffect(() => {
+    dissolveStartedDrawAtRef.current = null
     completedDrawAtRef.current = null
     if (!activeDraw || drawnAt === null) {
       return
@@ -47,9 +54,18 @@ export function useBreakCardLifecycle(
       const snapshot = evaluateCardDissolve(activeDraw, current, {
         reducedMotion: prefersReducedMotion(),
       })
+
+      if (
+        (snapshot.isDissolving || snapshot.isCompleted) &&
+        dissolveStartedDrawAtRef.current !== drawnAt
+      ) {
+        dissolveStartedDrawAtRef.current = drawnAt
+        callbacksRef.current.onDissolveStart?.()
+      }
+
       if (snapshot.isCompleted && completedDrawAtRef.current !== drawnAt) {
         completedDrawAtRef.current = drawnAt
-        onDissolveCompleteRef.current()
+        callbacksRef.current.onDissolveComplete()
       }
     }
 

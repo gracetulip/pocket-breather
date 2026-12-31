@@ -39,6 +39,13 @@ export type {
   SessionDrawResult,
   SessionState,
 } from './lowBattery'
+export {
+  QUIET_PREFERENCES_STORAGE_KEY,
+  createInitialQuietPreferences,
+  loadQuietPreferences,
+  saveQuietPreferences,
+  type QuietPreferences,
+} from './preferences'
 export { SEED_DECK } from './seedDeck'
 export {
   SHUFFLE_BAG_STORAGE_KEY,
@@ -62,6 +69,11 @@ export {
   type SoftCueCadence,
   type SoftCueState,
 } from './softCue'
+export {
+  getTimeOfDaySolidarity,
+  getTimeOfDayWindow,
+  type TimeOfDayWindow,
+} from './solidarity'
 export { FATIGUE_STATES, FATIGUE_STATE_META, isFatigueState } from './states'
 export { getBrowserStorage, type StorageAdapter } from './storage'
 export type {

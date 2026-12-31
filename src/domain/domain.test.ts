@@ -129,6 +129,35 @@ describe('Curated English seed deck', () => {
       }
     }
   })
+
+  it('guarantees at least 3 genuinely invisible desk_stealth cards per Fatigue State and excludes visibly noticeable motions', () => {
+    for (const state of FATIGUE_STATES) {
+      const stealthCards = SEED_DECK.filter(
+        (card) => card.state === state && card.scenes.includes('desk_stealth'),
+      )
+      expect(stealthCards.length).toBeGreaterThanOrEqual(3)
+    }
+
+    const noticeableIds = ['bf-05', 'lb-03', 'lb-04']
+    for (const id of noticeableIds) {
+      const card = SEED_DECK.find((entry) => entry.id === id)
+      expect(card).toBeDefined()
+      expect(card?.scenes).not.toContain('desk_stealth')
+    }
+  })
+
+  it('keeps every Do Nothing prompt ultra-short (5 to 10 words) for zero cognitive demand', () => {
+    const doNothingCards = SEED_DECK.filter(
+      (card) => card.state === 'do_nothing',
+    )
+    expect(doNothingCards.length).toBeGreaterThanOrEqual(7)
+
+    for (const card of doNothingCards) {
+      const words = card.text.trim().split(/\s+/)
+      expect(words.length).toBeGreaterThanOrEqual(5)
+      expect(words.length).toBeLessThanOrEqual(10)
+    }
+  })
 })
 
 describe('Core Draw lifecycle', () => {

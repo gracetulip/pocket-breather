@@ -266,12 +266,43 @@ button {
   gap: 14px;
 }
 
+.state-switcher-shell {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+
+.state-switcher-toggle {
+  appearance: none;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  padding: 4px 12px;
+  font: inherit;
+  font-size: 0.8rem;
+  font-weight: 500;
+  color: var(--ink-secondary);
+  opacity: 0.78;
+  cursor: pointer;
+  transition: opacity 160ms ease, background-color 160ms ease,
+    border-color 160ms ease, color 160ms ease;
+}
+
+.state-switcher-toggle:hover {
+  opacity: 1;
+  color: var(--ink-primary);
+  background-color: rgba(255, 253, 249, 0.72);
+  border-color: var(--border-warm);
+}
+
 .state-switcher {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: center;
   gap: 6px;
+  animation: card-enter 180ms var(--ease-soft);
 }
 
 .state-switcher-pill {
@@ -327,12 +358,15 @@ button {
   content: '';
   position: absolute;
   inset: 0 0 auto 0;
-  height: 8px;
+  height: 5px;
   background: linear-gradient(
     90deg,
     var(--state-fill),
     var(--state-fill-secondary)
   );
+  transform: scaleX(var(--remaining-progress, 1));
+  transform-origin: left center;
+  transition: transform 140ms linear, opacity 220ms linear;
 }
 
 .break-card[data-fatigue-state='low_battery'] {
@@ -454,6 +488,14 @@ button {
   line-height: 1.65;
   font-weight: 500;
   color: var(--ink-primary);
+}
+
+.break-card-solidarity {
+  margin: -6px 0 0;
+  max-width: 36ch;
+  font-size: 0.84rem;
+  line-height: 1.5;
+  color: var(--ink-secondary);
 }
 
 .break-card-actions {
@@ -731,6 +773,100 @@ button {
   }
 }
 
+/* Quiet Preferences stack (Soft Cue + compact Quiet at Desk / Ending Cue row) */
+.quiet-prefs-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.quiet-toggles-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.quiet-toggle-pill {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 8px 14px;
+  border-radius: 999px;
+  border: 1px solid var(--border-warm);
+  background-color: rgba(255, 253, 249, 0.72);
+  color: var(--ink-secondary);
+  font: inherit;
+  font-size: 0.82rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color 160ms ease, border-color 160ms ease,
+    color 160ms ease, box-shadow 160ms ease;
+}
+
+.quiet-toggle-pill:hover {
+  border-color: #dfd2be;
+  color: var(--ink-primary);
+  background-color: var(--bg-card);
+}
+
+.quiet-toggle-pill--active {
+  background-color: #f3ece0;
+  border-color: #d9cbb6;
+  color: var(--ink-primary);
+  font-weight: 600;
+  box-shadow: 0 1px 3px rgba(58, 51, 45, 0.06);
+}
+
+.quiet-toggle-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  background-color: #d8ccba;
+  transition: background-color 160ms ease, box-shadow 160ms ease;
+}
+
+.quiet-toggle-pill--active .quiet-toggle-dot {
+  background-color: #7ca882;
+  box-shadow: 0 0 6px rgba(124, 168, 130, 0.45);
+}
+
+/* Closure Moment */
+.closure-moment {
+  appearance: none;
+  width: 100%;
+  min-height: 220px;
+  border: none;
+  background: transparent;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  cursor: pointer;
+  padding: 24px;
+  animation: closure-fade-in 380ms var(--ease-soft);
+}
+
+.closure-moment-line {
+  font-size: clamp(1.18rem, 3.2vw, 1.35rem);
+  font-weight: 500;
+  letter-spacing: -0.015em;
+  color: var(--ink-secondary);
+}
+
+@keyframes closure-fade-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
 @media (min-width: 560px) {
   .breather-shell {
     padding-top: 44px;
@@ -744,15 +880,21 @@ button {
 
 @media (prefers-reduced-motion: reduce) {
   .break-card,
+  .break-card::before,
   .break-card--dissolving,
   .break-card-duration-badge,
   .break-card[data-fatigue-state='low_battery']:not([data-downgraded='true'])
     .break-card-doodle-wrap,
+  .closure-moment,
   .state-pill,
+  .state-switcher,
+  .state-switcher-toggle,
   .state-switcher-pill,
   .btn,
   .breather-title-btn,
   .quiet-install-btn,
+  .quiet-toggle-pill,
+  .quiet-toggle-dot,
   .soft-cue-bar,
   .soft-cue-option,
   .breather-shell[data-soft-cue-ready='true']::after {

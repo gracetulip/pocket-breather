@@ -2,13 +2,14 @@
 
 A calm, offline-ready Progressive Web App that gives you legal permission to step away for a minute without turning rest into a tracked habit or KPI. Built with **React**, **TypeScript**, **Vite**, and **`vite-plugin-pwa`** (Workbox).
 
-## Features (P0)
+## Features (P0 + Psychology & Sensory Polish)
 
 - **Five Fatigue States**: `Brain Fog`, `A Bit Lonely`, `Bored / Flat`, `Do Nothing`, and `Low Battery`, each with pastel milk-candy palettes and inline SVG Cozy Doodles.
-- **Two-Layer Draw & Guardrails**: 1-tap Draw onto a single Break Card with a calm duration badge (e.g. `45s`), **Skip** up to twice per **Draw** before an unconditional `Do Nothing` **Free Pass Fallback**, mid-**Draw** state switching, and a history-free per-state **Shuffle Bag**.
-- **Slow Dissolve**: Every **Break Card** dissolves softly back to the **Fatigue State** selector once its duration elapses (with silent early return via `Esc` or tapping the `Pocket Breather` title, and zero manual dismiss button clutter).
+- **Peripheral Time & Slow Dissolve**: Every **Break Card** displays a calm static duration badge (e.g. `~45s`) with a whisper-thin receding top hairline, then slowly dissolves over 2.5s into a two-second **Closure Moment** (*"You’re good to go."*) before the 5 states reappear.
+- **Distraction-Free Draw & Guardrails**: 1-tap **Draw** onto a single **Break Card**, **Skip** up to twice before an unconditional ultra-short `Do Nothing` **Free Pass Fallback**, a collapsed `Switch state` trigger above the card, silent early exit (`Esc` or tapping `Pocket Breather`), and a history-free per-state **Shuffle Bag**.
 - **Low Battery Fade & Session Downgrade**: Scaled desaturation curve aligned to the card's duration and 5-minute **Session** tracking that downgrades 3rd+ consecutive `Low Battery` draws to calm pastel.
-- **In-App Soft Cue**: Optional `20m` / `35m` / `Off` readiness cue shown only as a subtle edge glow and small badge—zero sound, modals, or OS Notification prompts.
+- **Quiet Preferences**: Optional in-app **Soft Cue** (`20m` / `35m` / `Off`), **Quiet at Desk** (`Desk Stealth` filter), and opt-in offline synthesized **Ending Cue** chime + soft haptic pulse—zero OS Notification prompts or tracking.
+- **Time-of-Day Solidarity**: Calm, real-clock contextual whispers on `A Bit Lonely` cards (morning, afternoon, evening, late night) with zero fabricated live counts.
 - **Fast PWA Entry**: Installable manifest with 5 `/?state=<id>` shortcuts that launch straight into a freshly drawn **Break Card**.
 
 ## Scripts
@@ -23,7 +24,8 @@ A calm, offline-ready Progressive Web App that gives you legal permission to ste
 ## Project Structure
 
 - `vite.config.ts` — `VitePWA` manifest (`Pocket Breather`, 5 Fatigue State shortcuts), Workbox precaching & runtime caching rules, and opt-in dev SW configuration.
-- `GLOSSARY.md` — Canonical domain vocabulary (`Fatigue State`, `Break Card`, `Draw`, `Skip`, `Dissolve`, `Free Pass Fallback`, `Session`, `Low Battery Downgrade`, `Shuffle Bag`, `Soft Cue`).
-- `src/domain/` — Pure deterministic domain engine (seed deck, Shuffle Bag, Dissolve & Low Battery fade curves, Session tracking, Soft Cue, and deep-link URL parsing) with Vitest tests.
+- `GLOSSARY.md` — Canonical domain vocabulary (`Fatigue State`, `Break Card`, `Context Slice`, `Time-of-Day Solidarity`, `Draw`, `Skip`, `Dissolve`, `Closure Moment`, `Free Pass Fallback`, `Session`, `Low Battery Downgrade`, `Shuffle Bag`, `Soft Cue`, `Ending Cue`, `Quiet at Desk`).
+- `src/domain/` — Pure deterministic domain engine (seed deck, Shuffle Bag, Dissolve & Low Battery fade curves, Session tracking, Soft Cue, Quiet Preferences, Time-of-Day Solidarity, and deep-link URL parsing) with Vitest tests.
 - `src/components/` — `CozyDoodle`, `SoftCueToggle`, and `PwaUpdatePrompt`.
-- `src/hooks/` — `usePocketBreather`, `useBreakCardLifecycle`, `useSoftCue`, and `useInstallPrompt`.
+- `src/hooks/` — `usePocketBreather`, `useBreakCardLifecycle`, `useQuietPreferences`, `useSoftCue`, and `useInstallPrompt`.
+- `src/utils/` — Offline synthesized Web Audio + soft haptic **Ending Cue** (`endingCueAudio.ts`).

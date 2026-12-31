@@ -26,6 +26,7 @@ describe('Break Card duration badge and slow dissolve', () => {
       durationMs: 0,
       elapsedMs: 0,
       remainingSec: 0,
+      remainingProgress: 0,
       dissolveProgress: 0,
       isDissolving: false,
       isCompleted: false,
@@ -118,5 +119,24 @@ describe('Break Card duration badge and slow dissolve', () => {
     expect(snap.elapsedMs).toBe(0)
     expect(snap.remainingSec).toBe(45)
     expect(snap.phase).toBe('active')
+  })
+
+  it('computes peripheral remainingProgress receding from 1 to 0 across duration_sec', () => {
+    expect(evaluateCardDissolve(null, 0).remainingProgress).toBe(0)
+
+    const draw = makeDraw(40, 1_000)
+    expect(evaluateCardDissolve(draw, 1_000).remainingProgress).toBe(1)
+    expect(evaluateCardDissolve(draw, 21_000).remainingProgress).toBeCloseTo(
+      0.5,
+      5,
+    )
+    expect(evaluateCardDissolve(draw, 31_000).remainingProgress).toBeCloseTo(
+      0.25,
+      5,
+    )
+    expect(evaluateCardDissolve(draw, 41_000).remainingProgress).toBe(0)
+    expect(
+      evaluateCardDissolve(draw, 41_000 + CARD_DISSOLVE_MS).remainingProgress,
+    ).toBe(0)
   })
 })

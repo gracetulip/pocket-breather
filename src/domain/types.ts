@@ -79,4 +79,5 @@ export interface DrawOptions {
   readonly random?: () => number
   readonly storage?: StorageAdapter | null
   readonly isLowBatteryDowngraded?: boolean
+  readonly deskStealthOnly?: boolean
 }

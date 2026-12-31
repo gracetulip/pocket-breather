@@ -1,10 +1,16 @@
-import type { CSSProperties } from 'react'
+import { useState, type CSSProperties } from 'react'
 import { CozyDoodle } from './components/CozyDoodle'
 import { PwaUpdatePrompt } from './components/PwaUpdatePrompt'
 import { SoftCueToggle } from './components/SoftCueToggle'
-import { FATIGUE_STATES, FATIGUE_STATE_META } from './domain'
+import {
+  FATIGUE_STATES,
+  FATIGUE_STATE_META,
+  getTimeOfDaySolidarity,
+  type FatigueState,
+} from './domain'
 import { useInstallPrompt } from './hooks/useInstallPrompt'
 import { usePocketBreather } from './hooks/usePocketBreather'
+import { useQuietPreferences } from './hooks/useQuietPreferences'
 import { useSoftCue } from './hooks/useSoftCue'
 
 export default function App() {
@@ -16,25 +22,49 @@ export default function App() {
     resetOnDismiss: resetSoftCueOnComplete,
   } = useSoftCue()
   const {
+    quietAtDesk,
+    endingCue,
+    toggleQuietAtDesk,
+    toggleEndingCue,
+  } = useQuietPreferences()
+  const {
     activeDraw,
     isExitingEarly,
+    isClosureMoment,
     cardDissolve,
     lowBatteryFade,
     handleSelectState,
     handleSwitchState,
     handleSkip,
     handleEarlyExit,
-  } = usePocketBreather({ onComplete: resetSoftCueOnComplete })
+    handleDismissClosure,
+  } = usePocketBreather({
+    quietAtDesk,
+    endingCue,
+    onComplete: resetSoftCueOnComplete,
+  })
 
+  const [switcherOpenForDrawAt, setSwitcherOpenForDrawAt] = useState<
+    number | null
+  >(null)
+
+  const isSwitcherOpen =
+    activeDraw !== null && switcherOpenForDrawAt === activeDraw.drawnAt
   const activeMeta = activeDraw ? FATIGUE_STATE_META[activeDraw.state] : null
-  const showSoftCueGlow = activeDraw === null && isSoftCueReady
+  const showSoftCueGlow =
+    activeDraw === null && !isClosureMoment && isSoftCueReady
   const canSkip = activeDraw
     ? !activeDraw.isFreePassFallback && activeDraw.card.allow_skip
     : false
   const isCardBusy = isExitingEarly || cardDissolve.isDissolving
+  const solidarityWhisper =
+    activeDraw?.state === 'a_bit_lonely'
+      ? getTimeOfDaySolidarity(new Date(activeDraw.drawnAt).getHours())
+      : null
 
   const cardStyle: CSSProperties | undefined = activeDraw
     ? ({
+        '--remaining-progress': cardDissolve.remainingProgress.toFixed(4),
         '--dissolve-progress': cardDissolve.dissolveProgress.toFixed(3),
         ...(activeDraw.state === 'low_battery'
           ? {
@@ -44,6 +74,20 @@ export default function App() {
           : {}),
       } as CSSProperties)
     : undefined
+
+  const handleToggleSwitcher = () => {
+    if (!activeDraw || isCardBusy) {
+      return
+    }
+    setSwitcherOpenForDrawAt((prev) =>
+      prev === activeDraw.drawnAt ? null : activeDraw.drawnAt,
+    )
+  }
+
+  const handlePickSwitchState = (stateId: FatigueState) => {
+    setSwitcherOpenForDrawAt(null)
+    handleSwitchState(stateId)
+  }
 
   return (
     <div
@@ -73,29 +117,46 @@ export default function App() {
       <main className="breather-main">
         {activeDraw && activeMeta ? (
           <div className="draw-stage">
-            <nav
-              className="state-switcher"
-              aria-label="Switch Fatigue State"
-            >
-              {FATIGUE_STATES.map((stateId) => {
-                const meta = FATIGUE_STATE_META[stateId]
-                const isCurrent =
-                  !activeDraw.isFreePassFallback && activeDraw.state === stateId
-                return (
-                  <button
-                    key={stateId}
-                    type="button"
-                    className={`state-switcher-pill${isCurrent ? ' state-switcher-pill--active' : ''}`}
-                    data-fatigue-state={stateId}
-                    aria-current={isCurrent ? 'true' : undefined}
-                    onClick={() => handleSwitchState(stateId)}
-                    disabled={isCardBusy}
-                  >
-                    {meta.label}
-                  </button>
-                )
-              })}
-            </nav>
+            <div className="state-switcher-shell">
+              <button
+                type="button"
+                className="state-switcher-toggle"
+                aria-expanded={isSwitcherOpen}
+                aria-controls="state-switcher-panel"
+                onClick={handleToggleSwitcher}
+                disabled={isCardBusy}
+              >
+                {isSwitcherOpen ? 'Hide states' : 'Switch state'}
+              </button>
+
+              {isSwitcherOpen && (
+                <nav
+                  id="state-switcher-panel"
+                  className="state-switcher"
+                  aria-label="Switch Fatigue State"
+                >
+                  {FATIGUE_STATES.map((stateId) => {
+                    const meta = FATIGUE_STATE_META[stateId]
+                    const isCurrent =
+                      !activeDraw.isFreePassFallback &&
+                      activeDraw.state === stateId
+                    return (
+                      <button
+                        key={stateId}
+                        type="button"
+                        className={`state-switcher-pill${isCurrent ? ' state-switcher-pill--active' : ''}`}
+                        data-fatigue-state={stateId}
+                        aria-current={isCurrent ? 'true' : undefined}
+                        onClick={() => handlePickSwitchState(stateId)}
+                        disabled={isCardBusy}
+                      >
+                        {meta.label}
+                      </button>
+                    )
+                  })}
+                </nav>
+              )}
+            </div>
 
             <article
               key={`${activeDraw.card.id}-${activeDraw.drawnAt}`}
@@ -124,9 +185,9 @@ export default function App() {
                 </span>
                 <span
                   className={`break-card-duration-badge${cardDissolve.isDissolving ? ' break-card-duration-badge--fading' : ''}`}
-                  aria-label={`${cardDissolve.remainingSec} seconds remaining`}
+                  aria-label={`About ${activeDraw.card.duration_sec} seconds`}
                 >
-                  {cardDissolve.remainingSec}s
+                  ~{activeDraw.card.duration_sec}s
                 </span>
               </div>
 
@@ -139,6 +200,10 @@ export default function App() {
               </div>
 
               <p className="break-card-text">{activeDraw.card.text}</p>
+
+              {solidarityWhisper && (
+                <p className="break-card-solidarity">{solidarityWhisper}</p>
+              )}
 
               {canSkip && (
                 <div className="break-card-actions break-card-actions--single">
@@ -154,6 +219,17 @@ export default function App() {
               )}
             </article>
           </div>
+        ) : isClosureMoment ? (
+          <button
+            type="button"
+            className="closure-moment"
+            role="status"
+            aria-live="polite"
+            aria-label="You're good to go. Tap to return to Fatigue States."
+            onClick={handleDismissClosure}
+          >
+            <span className="closure-moment-line">You&apos;re good to go.</span>
+          </button>
         ) : (
           <section
             className="selector-panel"
@@ -185,11 +261,39 @@ export default function App() {
               })}
             </div>
 
-            <SoftCueToggle
-              cadence={softCueCadence}
-              isReady={isSoftCueReady}
-              onSelectCadence={handleSelectSoftCueCadence}
-            />
+            <div className="quiet-prefs-stack">
+              <SoftCueToggle
+                cadence={softCueCadence}
+                isReady={isSoftCueReady}
+                onSelectCadence={handleSelectSoftCueCadence}
+              />
+
+              <div
+                className="quiet-toggles-row"
+                role="group"
+                aria-label="Quiet preferences"
+              >
+                <button
+                  type="button"
+                  className={`quiet-toggle-pill${quietAtDesk ? ' quiet-toggle-pill--active' : ''}`}
+                  aria-pressed={quietAtDesk}
+                  onClick={toggleQuietAtDesk}
+                >
+                  <span className="quiet-toggle-dot" aria-hidden="true" />
+                  <span>Quiet at desk</span>
+                </button>
+
+                <button
+                  type="button"
+                  className={`quiet-toggle-pill${endingCue ? ' quiet-toggle-pill--active' : ''}`}
+                  aria-pressed={endingCue}
+                  onClick={toggleEndingCue}
+                >
+                  <span className="quiet-toggle-dot" aria-hidden="true" />
+                  <span>Ending cue</span>
+                </button>
+              </div>
+            </div>
           </section>
         )}
       </main>
