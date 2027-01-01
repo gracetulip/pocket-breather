@@ -10,6 +10,7 @@ import { playEndingCue, primeEndingCueAudio } from '../utils/endingCueAudio'
 export interface UseQuietPreferencesResult extends QuietPreferences {
   readonly toggleQuietAtDesk: () => void
   readonly toggleEndingCue: () => void
+  readonly toggleShowDescriptions: () => void
 }
 
 export function useQuietPreferences(): UseQuietPreferencesResult {
@@ -43,10 +44,22 @@ export function useQuietPreferences(): UseQuietPreferencesResult {
     }
   }, [])
 
+  const toggleShowDescriptions = useCallback(() => {
+    const next: QuietPreferences = {
+      ...prefsRef.current,
+      showDescriptions: !prefsRef.current.showDescriptions,
+    }
+    prefsRef.current = next
+    setPrefs(next)
+    saveQuietPreferences(next, getBrowserStorage())
+  }, [])
+
   return {
     quietAtDesk: prefs.quietAtDesk,
     endingCue: prefs.endingCue,
+    showDescriptions: prefs.showDescriptions,
     toggleQuietAtDesk,
     toggleEndingCue,
+    toggleShowDescriptions,
   }
 }

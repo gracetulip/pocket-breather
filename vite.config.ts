@@ -18,7 +18,7 @@ export default defineConfig({
         name: 'Pocket Breather',
         short_name: 'Pocket Breather',
         description:
-          'A calm, zero-tracking micro-break companion that gives you legal permission to step away for a minute.',
+          'A cozy pocket companion for quick one-minute breathers.',
         theme_color: '#FBF7F0',
         background_color: '#FBF7F0',
         display: 'standalone',

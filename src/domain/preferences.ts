@@ -6,12 +6,14 @@ export const QUIET_PREFERENCES_STORAGE_KEY =
 export interface QuietPreferences {
   readonly quietAtDesk: boolean
   readonly endingCue: boolean
+  readonly showDescriptions: boolean
 }
 
 export function createInitialQuietPreferences(): QuietPreferences {
   return {
     quietAtDesk: false,
     endingCue: false,
+    showDescriptions: false,
   }
 }
 
@@ -36,6 +38,7 @@ export function loadQuietPreferences(
     return {
       quietAtDesk: record.quietAtDesk === true,
       endingCue: record.endingCue === true,
+      showDescriptions: record.showDescriptions === true,
     }
   } catch {
     return createInitialQuietPreferences()
@@ -56,6 +59,7 @@ export function saveQuietPreferences(
       JSON.stringify({
         quietAtDesk: prefs.quietAtDesk,
         endingCue: prefs.endingCue,
+        showDescriptions: prefs.showDescriptions,
       }),
     )
   } catch {

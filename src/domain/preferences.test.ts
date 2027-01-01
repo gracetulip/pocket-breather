@@ -16,44 +16,57 @@ import { SHUFFLE_BAG_STORAGE_KEY } from './shuffleBag'
 import { createMemoryStorage } from './testHelpers'
 import type { BreakCard } from './types'
 
-describe('Quiet Preferences (Quiet at Desk & Ending Cue)', () => {
-  it('defaults both quietAtDesk and endingCue to false when storage is empty or unavailable', () => {
+describe('Quiet Preferences (Quiet at Desk, Ending Cue & Show Descriptions)', () => {
+  it('defaults quietAtDesk, endingCue, and showDescriptions to false when storage is empty or unavailable', () => {
     expect(createInitialQuietPreferences()).toEqual({
       quietAtDesk: false,
       endingCue: false,
+      showDescriptions: false,
     })
     expect(loadQuietPreferences(null)).toEqual({
       quietAtDesk: false,
       endingCue: false,
+      showDescriptions: false,
     })
     expect(loadQuietPreferences(createMemoryStorage())).toEqual({
       quietAtDesk: false,
       endingCue: false,
+      showDescriptions: false,
     })
   })
 
-  it('persists quietAtDesk and endingCue cleanly and recovers from corrupt storage', () => {
+  it('persists quietAtDesk, endingCue, and showDescriptions cleanly and recovers from corrupt storage', () => {
     const storage = createMemoryStorage()
-    saveQuietPreferences({ quietAtDesk: true, endingCue: true }, storage)
+    saveQuietPreferences(
+      { quietAtDesk: true, endingCue: true, showDescriptions: true },
+      storage,
+    )
 
     expect(loadQuietPreferences(storage)).toEqual({
       quietAtDesk: true,
       endingCue: true,
+      showDescriptions: true,
     })
 
     storage.setItem(QUIET_PREFERENCES_STORAGE_KEY, '{not-valid-json')
     expect(loadQuietPreferences(storage)).toEqual({
       quietAtDesk: false,
       endingCue: false,
+      showDescriptions: false,
     })
 
     storage.setItem(
       QUIET_PREFERENCES_STORAGE_KEY,
-      JSON.stringify({ quietAtDesk: 'yes', endingCue: true }),
+      JSON.stringify({
+        quietAtDesk: 'yes',
+        endingCue: true,
+        showDescriptions: 1,
+      }),
     )
     expect(loadQuietPreferences(storage)).toEqual({
       quietAtDesk: false,
       endingCue: true,
+      showDescriptions: false,
     })
   })
 })

@@ -1,7 +1,7 @@
 import { useState, type CSSProperties } from 'react'
 import { CozyDoodle } from './components/CozyDoodle'
 import { PwaUpdatePrompt } from './components/PwaUpdatePrompt'
-import { SoftCueToggle } from './components/SoftCueToggle'
+import { SettingsSheet } from './components/SettingsSheet'
 import {
   FATIGUE_STATES,
   FATIGUE_STATE_META,
@@ -14,6 +14,14 @@ import { usePocketBreather } from './hooks/usePocketBreather'
 import { useQuietPreferences } from './hooks/useQuietPreferences'
 import { useSoftCue } from './hooks/useSoftCue'
 
+const HOME_GRID_ORDER: readonly FatigueState[] = [
+  'brain_fog',
+  'a_bit_lonely',
+  'bored_flat',
+  'low_battery',
+  'do_nothing',
+]
+
 export default function App() {
   const { canInstall, promptInstall } = useInstallPrompt()
   const {
@@ -25,8 +33,10 @@ export default function App() {
   const {
     quietAtDesk,
     endingCue,
+    showDescriptions,
     toggleQuietAtDesk,
     toggleEndingCue,
+    toggleShowDescriptions,
   } = useQuietPreferences()
   const {
     activeDraw,
@@ -49,12 +59,15 @@ export default function App() {
   const [switcherOpenForDrawAt, setSwitcherOpenForDrawAt] = useState<
     number | null
   >(null)
+  const [isSettingsOpen, setIsSettingsOpen] = useState(false)
 
   const isSwitcherOpen =
     activeDraw !== null && switcherOpenForDrawAt === activeDraw.drawnAt
   const activeMeta = activeDraw ? FATIGUE_STATE_META[activeDraw.state] : null
   const showSoftCueGlow =
     activeDraw === null && !isClosureMoment && isSoftCueReady
+  const hasActiveSetting =
+    softCueCadence !== 'off' || quietAtDesk || endingCue || showDescriptions
   const canSkip = activeDraw
     ? !activeDraw.isFreePassFallback && activeDraw.card.allow_skip
     : false
@@ -91,29 +104,67 @@ export default function App() {
     handleSwitchState(stateId)
   }
 
+  const handleDrawFromHome = (stateId: FatigueState) => {
+    setIsSettingsOpen(false)
+    handleSelectState(stateId)
+  }
+
   return (
     <div
       className="breather-shell"
       data-soft-cue-ready={showSoftCueGlow ? 'true' : undefined}
     >
-      <header className="breather-header">
-        {activeDraw ? (
-          <h1 className="breather-title">
-            <button
-              type="button"
-              className="breather-title-btn"
-              onClick={handleEarlyExit}
-              aria-label="Pocket Breather — return to Fatigue States"
+      <header className="breather-topbar">
+        <div aria-hidden="true" />
+        <div className="breather-header">
+          {activeDraw ? (
+            <h1 className="breather-title">
+              <button
+                type="button"
+                className="breather-title-btn"
+                onClick={handleEarlyExit}
+                aria-label="Pocket Breather — return to Fatigue States"
+              >
+                Pocket Breather
+              </button>
+            </h1>
+          ) : (
+            <h1 className="breather-title">Pocket Breather</h1>
+          )}
+        </div>
+
+        {!activeDraw && !isClosureMoment ? (
+          <button
+            type="button"
+            className="settings-trigger-btn"
+            aria-label="Settings"
+            aria-expanded={isSettingsOpen}
+            onClick={() => setIsSettingsOpen(true)}
+          >
+            <svg
+              width="20"
+              height="20"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+              aria-hidden="true"
             >
-              Pocket Breather
-            </button>
-          </h1>
+              <path d="M4 7h16M4 17h16" />
+              <circle cx="9" cy="7" r="2.5" fill="#FFFDF9" />
+              <circle cx="15" cy="17" r="2.5" fill="#FFFDF9" />
+            </svg>
+            {(hasActiveSetting || showSoftCueGlow) && (
+              <span
+                className={`settings-trigger-dot${showSoftCueGlow ? ' settings-trigger-dot--cue' : ''}`}
+                aria-hidden="true"
+              />
+            )}
+          </button>
         ) : (
-          <h1 className="breather-title">Pocket Breather</h1>
+          <div aria-hidden="true" />
         )}
-        <p className="breather-subtitle">
-          Take a tiny breather. Zero guilt, zero tracking.
-        </p>
       </header>
 
       <main className="breather-main">
@@ -236,66 +287,41 @@ export default function App() {
         ) : (
           <section
             className="selector-panel"
-            aria-labelledby="fatigue-selector-heading"
+            aria-label="Choose a break"
           >
-            <p id="fatigue-selector-heading" className="selector-prompt">
-              Pick your kind of break
-            </p>
-            <div className="state-pill-list">
-              {FATIGUE_STATES.map((stateId) => {
+            {showSoftCueGlow && (
+              <p className="soft-cue-banner" role="status" aria-live="polite">
+                <span className="soft-cue-dot" aria-hidden="true" />
+                Time for a breather
+              </p>
+            )}
+
+            <div className="candy-grid">
+              {HOME_GRID_ORDER.map((stateId) => {
                 const meta = FATIGUE_STATE_META[stateId]
+                const isWide = stateId === 'do_nothing'
                 return (
                   <button
                     key={stateId}
                     type="button"
-                    className="state-pill"
+                    className={`candy-tile${isWide ? ' candy-tile--wide' : ''}`}
                     data-fatigue-state={stateId}
-                    onClick={() => handleSelectState(stateId)}
+                    onClick={() => handleDrawFromHome(stateId)}
                   >
-                    <span className="state-pill-doodle">
-                      <CozyDoodle state={stateId} size={32} />
+                    <span className="candy-tile-doodle">
+                      <CozyDoodle state={stateId} size={40} />
                     </span>
-                    <span className="state-pill-copy">
-                      <span className="state-pill-label">{meta.label}</span>
-                      <span className="state-pill-whisper">{meta.whisper}</span>
+                    <span className="candy-tile-copy">
+                      <span className="candy-tile-label">{meta.label}</span>
+                      {showDescriptions && (
+                        <span className="candy-tile-whisper">
+                          {meta.whisper}
+                        </span>
+                      )}
                     </span>
                   </button>
                 )
               })}
-            </div>
-
-            <div
-              className="quiet-prefs-stack"
-              role="group"
-              aria-label="Quiet preferences"
-            >
-              <SoftCueToggle
-                cadence={softCueCadence}
-                isReady={isSoftCueReady}
-                onSelectCadence={handleSelectSoftCueCadence}
-              />
-
-              <div className="quiet-toggles-row">
-                <button
-                  type="button"
-                  className={`quiet-toggle-pill${quietAtDesk ? ' quiet-toggle-pill--active' : ''}`}
-                  aria-pressed={quietAtDesk}
-                  onClick={toggleQuietAtDesk}
-                >
-                  <span className="quiet-toggle-dot" aria-hidden="true" />
-                  <span>Quiet at desk</span>
-                </button>
-
-                <button
-                  type="button"
-                  className={`quiet-toggle-pill${endingCue ? ' quiet-toggle-pill--active' : ''}`}
-                  aria-pressed={endingCue}
-                  onClick={toggleEndingCue}
-                >
-                  <span className="quiet-toggle-dot" aria-hidden="true" />
-                  <span>Ending cue</span>
-                </button>
-              </div>
             </div>
           </section>
         )}
@@ -313,6 +339,20 @@ export default function App() {
         )}
         <PwaUpdatePrompt />
       </footer>
+
+      <SettingsSheet
+        isOpen={isSettingsOpen && !activeDraw && !isClosureMoment}
+        softCueCadence={softCueCadence}
+        isSoftCueReady={isSoftCueReady}
+        quietAtDesk={quietAtDesk}
+        endingCue={endingCue}
+        showDescriptions={showDescriptions}
+        onClose={() => setIsSettingsOpen(false)}
+        onSelectSoftCueCadence={handleSelectSoftCueCadence}
+        onToggleQuietAtDesk={toggleQuietAtDesk}
+        onToggleEndingCue={toggleEndingCue}
+        onToggleShowDescriptions={toggleShowDescriptions}
+      />
     </div>
   )
 }
