@@ -1,109 +1,145 @@
-import { useEffect, useState } from 'react'
-import { computeSkyCloudPositions, type FatigueState } from '../domain'
+import { useState } from 'react'
+import {
+  pickOliveBotanicalComposition,
+  type FatigueState,
+  type OliveSprigPlacement,
+} from '../domain'
 
 export interface AmbientBackdropProps {
   readonly activeState: FatigueState | null
 }
 
-const CLOUD_REFRESH_MS = 60_000
-const SKY_VIEWBOX_WIDTH = 560
+function OliveSprig({ placement }: { readonly placement: OliveSprigPlacement }) {
+  const scaleTransform = `scale(${placement.flipX ? -1 : 1}, ${placement.flipY ? -1 : 1})`
+
+  if (placement.variant === 'slender') {
+    return (
+      <svg
+        viewBox="0 0 160 160"
+        width="100%"
+        height="100%"
+        fill="none"
+        style={{ transform: scaleTransform }}
+      >
+        <path
+          d="M14 14C46 44 82 78 122 120"
+          stroke="#9BA696"
+          strokeWidth="1.3"
+          strokeLinecap="round"
+        />
+        <path
+          d="M38 38C24 44 18 58 20 70C32 68 44 56 38 38Z"
+          fill="#CED8C8"
+          stroke="#9BA696"
+          strokeWidth="1.15"
+          strokeLinejoin="round"
+        />
+        <path
+          d="M58 58C72 48 88 46 100 50C94 62 78 68 58 58Z"
+          fill="#D7E0D1"
+          stroke="#9BA696"
+          strokeWidth="1.15"
+          strokeLinejoin="round"
+        />
+        <path
+          d="M80 78C64 84 56 98 58 110C72 106 84 94 80 78Z"
+          fill="#C5D1BE"
+          stroke="#9BA696"
+          strokeWidth="1.15"
+          strokeLinejoin="round"
+        />
+        <path
+          d="M114 112C122 118 130 126 134 134C124 132 114 124 114 112Z"
+          fill="#CED8C8"
+          stroke="#9BA696"
+          strokeWidth="1.15"
+          strokeLinejoin="round"
+        />
+      </svg>
+    )
+  }
+
+  return (
+    <svg
+      viewBox="0 0 160 160"
+      width="100%"
+      height="100%"
+      fill="none"
+      style={{ transform: scaleTransform }}
+    >
+      <path
+        d="M12 14C44 46 84 82 132 130"
+        stroke="#9AA594"
+        strokeWidth="1.4"
+        strokeLinecap="round"
+      />
+      <path
+        d="M36 38C22 44 16 58 18 70C30 68 42 56 36 38Z"
+        fill="#CDD7C6"
+        stroke="#9AA594"
+        strokeWidth="1.2"
+        strokeLinejoin="round"
+      />
+      <path
+        d="M52 54C66 44 82 42 94 46C88 58 72 64 52 54Z"
+        fill="#D6DFCF"
+        stroke="#9AA594"
+        strokeWidth="1.2"
+        strokeLinejoin="round"
+      />
+      <path
+        d="M68 70C52 76 44 90 46 104C60 100 72 88 68 70Z"
+        fill="#C4D0BD"
+        stroke="#9AA594"
+        strokeWidth="1.2"
+        strokeLinejoin="round"
+      />
+      <path
+        d="M88 88C104 78 120 76 132 82C126 94 110 98 88 88Z"
+        fill="#CDD7C6"
+        stroke="#9AA594"
+        strokeWidth="1.2"
+        strokeLinejoin="round"
+      />
+      <path
+        d="M104 104C90 110 82 122 86 134C98 130 108 118 104 104Z"
+        fill="#D6DFCF"
+        stroke="#9AA594"
+        strokeWidth="1.2"
+        strokeLinejoin="round"
+      />
+      <path
+        d="M128 126C136 132 144 140 148 148C138 146 128 138 128 126Z"
+        fill="#C4D0BD"
+        stroke="#9AA594"
+        strokeWidth="1.2"
+        strokeLinejoin="round"
+      />
+    </svg>
+  )
+}
 
 export function AmbientBackdrop({ activeState }: AmbientBackdropProps) {
-  const [clouds, setClouds] = useState(() => computeSkyCloudPositions())
-
-  useEffect(() => {
-    const id = window.setInterval(() => {
-      setClouds(computeSkyCloudPositions())
-    }, CLOUD_REFRESH_MS)
-    return () => window.clearInterval(id)
-  }, [])
-
-  const primaryLeftPct = ((clouds.primary.x / SKY_VIEWBOX_WIDTH) * 100).toFixed(
-    2,
-  )
-  const secondaryLeftPct = (
-    (clouds.secondary.x / SKY_VIEWBOX_WIDTH) *
-    100
-  ).toFixed(2)
+  const [composition] = useState(() => pickOliveBotanicalComposition())
 
   return (
     <div
-      className="ambient-scene"
+      className="nordic-backdrop"
       data-active-state={activeState ?? undefined}
       aria-hidden="true"
     >
-      <div className="ambient-orb ambient-orb--1" />
-      <div className="ambient-orb ambient-orb--2" />
-      <div className="ambient-orb ambient-orb--3" />
-
-      <div className="ambient-clouds">
-        <div
-          className="ambient-cloud-pos"
-          style={{ left: `${primaryLeftPct}%`, top: `${clouds.primary.y}px` }}
-        >
-          <svg
-            className="ambient-cloud-svg"
-            width="108"
-            height="64"
-            viewBox="0 0 112 66"
-            fill="none"
-            xmlns="http://www.w3.org/2000/svg"
-          >
-            <path
-              d="M24 52h62a14 14 0 0 0 2-27.8A18 18 0 0 0 54 20a15 15 0 0 0-30 32Z"
-              fill="rgba(255, 253, 249, 0.42)"
-              stroke="rgba(210, 196, 178, 0.42)"
-              strokeWidth="1.5"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            />
-          </svg>
-        </div>
-
-        <div
-          className="ambient-cloud-pos"
-          style={{
-            left: `${secondaryLeftPct}%`,
-            top: `${clouds.secondary.y}px`,
-          }}
-        >
-          <svg
-            className="ambient-cloud-svg"
-            width="98"
-            height="58"
-            viewBox="0 0 102 60"
-            fill="none"
-            xmlns="http://www.w3.org/2000/svg"
-          >
-            <path
-              d="M22 48h56a12 12 0 0 0 1.8-23.8A15.5 15.5 0 0 0 50 21a13 13 0 0 0-28 27Z"
-              fill="rgba(255, 253, 249, 0.36)"
-              stroke="rgba(210, 196, 178, 0.38)"
-              strokeWidth="1.4"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            />
-          </svg>
-        </div>
-      </div>
-
-      <svg
-        className="ambient-horizon"
-        viewBox="0 0 1440 140"
-        preserveAspectRatio="none"
-        xmlns="http://www.w3.org/2000/svg"
+      <div className="nordic-wash" />
+      <div
+        className={`botanical-slot botanical-slot--${composition.primary.corner}`}
       >
-        <path
-          d="M0 92C260 44 520 52 820 84C1080 112 1280 78 1440 58V140H0V92Z"
-          fill="var(--horizon-back)"
-        />
-        <path
-          d="M0 108C320 72 640 124 1020 88C1210 70 1350 76 1440 88V140H0V108Z"
-          fill="var(--horizon-fill)"
-        />
-      </svg>
-
-      <div className="ambient-grain" />
+        <OliveSprig placement={composition.primary} />
+      </div>
+      <div
+        className={`botanical-slot botanical-slot--${composition.secondary.corner}`}
+      >
+        <OliveSprig placement={composition.secondary} />
+      </div>
+      <div className="nordic-grain" />
     </div>
   )
 }

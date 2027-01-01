@@ -66,6 +66,13 @@ export {
   type ShuffleBagDrawResult,
 } from './shuffleBag'
 export {
+  OLIVE_BOTANICAL_COMPOSITIONS,
+  pickOliveBotanicalComposition,
+  type BotanicalCorner,
+  type OliveBotanicalComposition,
+  type OliveSprigPlacement,
+} from './oliveBotanicals'
+export {
   computeSkyCloudPositions,
   type CloudCoordinate,
   type SkyCloudPositions,

@@ -128,7 +128,6 @@ export default function App() {
     const dx = touch.clientX - start.x
     const dy = touch.clientY - start.y
     if (Math.abs(dy) > Math.abs(dx) && Math.abs(dy) > 12) {
-      // User is scrolling vertically; release horizontal tracking
       swipeStartRef.current = null
       setSwipeOffsetPx(0)
       return
@@ -162,26 +161,68 @@ export default function App() {
         className="breather-shell"
         data-soft-cue-ready={showSoftCueGlow ? 'true' : undefined}
       >
-        <header className="breather-topbar">
-          <div aria-hidden="true" />
-          <div className="breather-header">
-            {activeDraw ? (
-              <h1 className="breather-title">
-                <button
-                  type="button"
-                  className="breather-title-btn"
-                  onClick={handleEarlyExit}
-                  aria-label="Pocket Breather — return to Fatigue States"
-                >
-                  Pocket Breather
-                </button>
+        {activeDraw ? (
+          <header className="breather-topbar breather-topbar--break">
+            <button
+              type="button"
+              className="back-home-btn"
+              onClick={handleEarlyExit}
+              disabled={isCardBusy}
+              aria-label="Back to home"
+            >
+              <svg
+                width="16"
+                height="16"
+                viewBox="0 0 18 18"
+                fill="none"
+                aria-hidden="true"
+              >
+                <path
+                  d="M14.5 9H4M8 4.75 3.75 9 8 13.25"
+                  stroke="currentColor"
+                  strokeWidth="1.7"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
+              </svg>
+              <span>Home</span>
+            </button>
+            <div aria-hidden="true" />
+            <div aria-hidden="true" />
+          </header>
+        ) : !isClosureMoment ? (
+          <header className="breather-topbar">
+            <div aria-hidden="true" />
+            <div className="breather-header">
+              <h1 className="nordic-brand" aria-label="Tiny Pause">
+                <span className="nordic-brand-icon" aria-hidden="true">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
+                    <rect
+                      x="4.5"
+                      y="4.5"
+                      width="5.5"
+                      height="15"
+                      rx="2.75"
+                      fill="#C4D4C8"
+                      stroke="#36332F"
+                      strokeWidth="1.5"
+                    />
+                    <rect
+                      x="14"
+                      y="4.5"
+                      width="5.5"
+                      height="15"
+                      rx="2.75"
+                      fill="#E6CFC0"
+                      stroke="#36332F"
+                      strokeWidth="1.5"
+                    />
+                  </svg>
+                </span>
+                <span className="nordic-brand-text">Tiny Pause</span>
               </h1>
-            ) : (
-              <h1 className="breather-title">Pocket Breather</h1>
-            )}
-          </div>
+            </div>
 
-          {!activeDraw && !isClosureMoment ? (
             <button
               type="button"
               className="settings-trigger-btn"
@@ -190,18 +231,18 @@ export default function App() {
               onClick={() => setIsSettingsOpen(true)}
             >
               <svg
-                width="20"
-                height="20"
+                width="17"
+                height="17"
                 viewBox="0 0 24 24"
                 fill="none"
                 stroke="currentColor"
-                strokeWidth="2"
+                strokeWidth="1.75"
                 strokeLinecap="round"
                 aria-hidden="true"
               >
                 <path d="M4 7h16M4 17h16" />
-                <circle cx="9" cy="7" r="2.5" fill="#FFFDF9" />
-                <circle cx="15" cy="17" r="2.5" fill="#FFFDF9" />
+                <circle cx="9" cy="7" r="2.2" fill="#FCFAF5" />
+                <circle cx="15" cy="17" r="2.2" fill="#FCFAF5" />
               </svg>
               {(hasActiveSetting || showSoftCueGlow) && (
                 <span
@@ -210,10 +251,8 @@ export default function App() {
                 />
               )}
             </button>
-          ) : (
-            <div aria-hidden="true" />
-          )}
-        </header>
+          </header>
+        ) : null}
 
         <main className="breather-main">
           {activeDraw && activeMeta ? (
@@ -285,7 +324,7 @@ export default function App() {
                     <CozyDoodle
                       state={activeDraw.state}
                       variant={pickDoodleVariant(activeDraw.card)}
-                      size={64}
+                      size={56}
                       downgraded={activeDraw.isLowBatteryDowngraded}
                     />
                   </div>
@@ -308,8 +347,8 @@ export default function App() {
                       <span>Skip</span>
                       <svg
                         className="btn-skip-arrow"
-                        width="16"
-                        height="16"
+                        width="15"
+                        height="15"
                         viewBox="0 0 18 18"
                         fill="none"
                         aria-hidden="true"
@@ -317,7 +356,7 @@ export default function App() {
                         <path
                           d="M3.5 9h10.5M10 4.75 14.25 9 10 13.25"
                           stroke="currentColor"
-                          strokeWidth="2"
+                          strokeWidth="1.75"
                           strokeLinecap="round"
                           strokeLinejoin="round"
                         />
@@ -326,15 +365,6 @@ export default function App() {
                   )}
                 </div>
               </article>
-
-              <button
-                type="button"
-                className="back-home-link"
-                onClick={handleEarlyExit}
-                disabled={isCardBusy}
-              >
-                ← Back to home
-              </button>
             </div>
           ) : isClosureMoment ? (
             <button
@@ -352,11 +382,11 @@ export default function App() {
               {showSoftCueGlow && (
                 <p className="soft-cue-banner" role="status" aria-live="polite">
                   <span className="soft-cue-dot" aria-hidden="true" />
-                  Time for a breather
+                  Time for a pause
                 </p>
               )}
 
-              <div className="candy-grid">
+              <div className="nordic-grid">
                 {HOME_GRID_ORDER.map((stateId) => {
                   const meta = FATIGUE_STATE_META[stateId]
                   const isWide = stateId === 'do_nothing'
@@ -364,17 +394,17 @@ export default function App() {
                     <button
                       key={stateId}
                       type="button"
-                      className={`candy-tile${isWide ? ' candy-tile--wide' : ''}`}
+                      className={`nordic-tile${isWide ? ' nordic-tile--wide' : ''}`}
                       data-fatigue-state={stateId}
                       onClick={() => handleDrawFromHome(stateId)}
                     >
-                      <span className="candy-tile-doodle">
-                        <CozyDoodle state={stateId} size={40} />
+                      <span className="nordic-tile-doodle">
+                        <CozyDoodle state={stateId} size={36} />
                       </span>
-                      <span className="candy-tile-copy">
-                        <span className="candy-tile-label">{meta.label}</span>
+                      <span className="nordic-tile-copy">
+                        <span className="nordic-tile-label">{meta.label}</span>
                         {showDescriptions && (
-                          <span className="candy-tile-whisper">
+                          <span className="nordic-tile-whisper">
                             {meta.whisper}
                           </span>
                         )}
@@ -394,7 +424,7 @@ export default function App() {
               className="quiet-install-btn"
               onClick={() => void promptInstall()}
             >
-              Install Pocket Breather
+              Install Tiny Pause
             </button>
           )}
           <PwaUpdatePrompt />

@@ -15,12 +15,12 @@ export default defineConfig({
       includeAssets: ['favicon.ico', 'favicon.svg', 'apple-touch-icon.png'],
       manifest: {
         id: base,
-        name: 'Pocket Breather',
-        short_name: 'Pocket Breather',
+        name: 'Tiny Pause',
+        short_name: 'Tiny Pause',
         description:
-          'A cozy pocket companion for quick one-minute breathers.',
-        theme_color: '#FBF7F0',
-        background_color: '#FBF7F0',
+          'A quiet Nordic companion for tiny one-minute pauses.',
+        theme_color: '#F6F3EC',
+        background_color: '#F6F3EC',
         display: 'standalone',
         orientation: 'portrait-primary',
         scope: base,
