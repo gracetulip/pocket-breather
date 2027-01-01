@@ -1,4 +1,4 @@
-name: Deploy Pocket Breather PWA to GitHub Pages
+name: Deploy One Minute Pause PWA to GitHub Pages
 
 on:
   push:
@@ -38,7 +38,7 @@ jobs:
 
       - name: Build PWA for GitHub Pages
         env:
-          VITE_BASE_PATH: /pocket-breather/
+          VITE_BASE_PATH: /${{ github.event.repository.name }}/
         run: npm run build
 
       - name: Setup Pages
