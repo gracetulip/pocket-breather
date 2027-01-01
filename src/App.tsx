@@ -194,7 +194,7 @@ export default function App() {
           <header className="breather-topbar">
             <div aria-hidden="true" />
             <div className="breather-header">
-              <h1 className="nordic-brand" aria-label="Tiny Pause">
+              <h1 className="nordic-brand" aria-label="One Minute Pause">
                 <span className="nordic-brand-icon" aria-hidden="true">
                   <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
                     <rect
@@ -219,7 +219,7 @@ export default function App() {
                     />
                   </svg>
                 </span>
-                <span className="nordic-brand-text">Tiny Pause</span>
+                <span className="nordic-brand-text">One Minute Pause</span>
               </h1>
             </div>
 
@@ -424,7 +424,7 @@ export default function App() {
               className="quiet-install-btn"
               onClick={() => void promptInstall()}
             >
-              Install Tiny Pause
+              Install One Minute Pause
             </button>
           )}
           <PwaUpdatePrompt />

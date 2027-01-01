@@ -15,10 +15,10 @@ export default defineConfig({
       includeAssets: ['favicon.ico', 'favicon.svg', 'apple-touch-icon.png'],
       manifest: {
         id: base,
-        name: 'Tiny Pause',
-        short_name: 'Tiny Pause',
+        name: 'One Minute Pause',
+        short_name: 'One Minute Pause',
         description:
-          'A quiet Nordic companion for tiny one-minute pauses.',
+          'A quiet Nordic companion for gentle one-minute pauses.',
         theme_color: '#F6F3EC',
         background_color: '#F6F3EC',
         display: 'standalone',

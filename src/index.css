@@ -240,18 +240,19 @@ button {
   justify-content: center;
 }
 
-/* Uniform-font Nordic Tiny Pause lockup */
+/* Uniform-font Nordic One Minute Pause lockup */
 .nordic-brand {
   margin: 0;
   display: inline-flex;
   align-items: center;
-  gap: 11px;
+  gap: 10px;
   font-family: var(--font-sans);
-  font-size: 1.46rem;
+  font-size: clamp(1.16rem, 4.6vw, 1.38rem);
   font-weight: 500;
   letter-spacing: -0.02em;
   color: var(--ink-primary);
   line-height: 1;
+  white-space: nowrap;
 }
 
 .nordic-brand-icon {
