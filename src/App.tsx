@@ -1,4 +1,4 @@
-import { useState, type CSSProperties } from 'react'
+import { useRef, useState, type CSSProperties, type TouchEvent } from 'react'
 import { AmbientBackdrop } from './components/AmbientBackdrop'
 import { CozyDoodle } from './components/CozyDoodle'
 import { PwaUpdatePrompt } from './components/PwaUpdatePrompt'
@@ -21,6 +21,9 @@ const HOME_GRID_ORDER: readonly FatigueState[] = [
   'low_battery',
   'do_nothing',
 ]
+
+const SWIPE_SKIP_THRESHOLD_PX = 54
+const MAX_SWIPE_FOLLOW_PX = 28
 
 export default function App() {
   const { canInstall, promptInstall } = useInstallPrompt()
@@ -57,6 +60,9 @@ export default function App() {
   })
 
   const [isSettingsOpen, setIsSettingsOpen] = useState(false)
+  const [swipeOffsetPx, setSwipeOffsetPx] = useState(0)
+  const swipeStartRef = useRef<{ x: number; y: number } | null>(null)
+  const swipeTriggeredRef = useRef(false)
 
   const activeMeta = activeDraw ? FATIGUE_STATE_META[activeDraw.state] : null
   const showSoftCueGlow =
@@ -85,9 +91,67 @@ export default function App() {
       } as CSSProperties)
     : undefined
 
+  const bodySwipeStyle: CSSProperties | undefined =
+    swipeOffsetPx > 0
+      ? ({
+          transform: `translateX(${swipeOffsetPx}px)`,
+          transition: 'none',
+        } as CSSProperties)
+      : undefined
+
   const handleDrawFromHome = (stateId: FatigueState) => {
     setIsSettingsOpen(false)
     handleSelectState(stateId)
+  }
+
+  const handleCardTouchStart = (event: TouchEvent<HTMLElement>) => {
+    if (!canSkip || isCardBusy || event.touches.length !== 1) {
+      swipeStartRef.current = null
+      return
+    }
+    const target = event.target as HTMLElement | null
+    if (target?.closest('button')) {
+      swipeStartRef.current = null
+      return
+    }
+    const touch = event.touches[0]
+    swipeStartRef.current = { x: touch.clientX, y: touch.clientY }
+    swipeTriggeredRef.current = false
+  }
+
+  const handleCardTouchMove = (event: TouchEvent<HTMLElement>) => {
+    const start = swipeStartRef.current
+    if (!start || !canSkip || isCardBusy || event.touches.length !== 1) {
+      return
+    }
+    const touch = event.touches[0]
+    const dx = touch.clientX - start.x
+    const dy = touch.clientY - start.y
+    if (Math.abs(dy) > Math.abs(dx) && Math.abs(dy) > 12) {
+      // User is scrolling vertically; release horizontal tracking
+      swipeStartRef.current = null
+      setSwipeOffsetPx(0)
+      return
+    }
+    if (dx > 6) {
+      const clamped = Math.min(MAX_SWIPE_FOLLOW_PX, dx * 0.45)
+      setSwipeOffsetPx(clamped)
+      if (dx >= SWIPE_SKIP_THRESHOLD_PX) {
+        swipeTriggeredRef.current = true
+      }
+    } else if (swipeOffsetPx !== 0) {
+      setSwipeOffsetPx(0)
+    }
+  }
+
+  const handleCardTouchEnd = () => {
+    const shouldSkip = swipeTriggeredRef.current && canSkip && !isCardBusy
+    swipeStartRef.current = null
+    swipeTriggeredRef.current = false
+    setSwipeOffsetPx(0)
+    if (shouldSkip) {
+      handleSkip()
+    }
   }
 
   return (
@@ -177,7 +241,6 @@ export default function App() {
               </nav>
 
               <article
-                key={`${activeDraw.card.id}-${activeDraw.drawnAt}`}
                 className={`break-card${isExitingEarly ? ' break-card--dismissing' : ''}${cardDissolve.isDissolving ? ' break-card--dissolving' : ''}`}
                 data-fatigue-state={activeDraw.state}
                 data-free-pass-fallback={
@@ -194,6 +257,10 @@ export default function App() {
                 }
                 style={cardStyle}
                 aria-label={`${activeMeta.label} Break Card`}
+                onTouchStart={handleCardTouchStart}
+                onTouchMove={handleCardTouchMove}
+                onTouchEnd={handleCardTouchEnd}
+                onTouchCancel={handleCardTouchEnd}
               >
                 <div className="break-card-top">
                   <span className="break-card-badge">
@@ -209,7 +276,11 @@ export default function App() {
                   </span>
                 </div>
 
-                <div className="break-card-body">
+                <div
+                  key={`${activeDraw.card.id}-${activeDraw.drawnAt}`}
+                  className="break-card-body"
+                  style={bodySwipeStyle}
+                >
                   <div className="break-card-doodle-wrap">
                     <CozyDoodle
                       state={activeDraw.state}
@@ -234,7 +305,23 @@ export default function App() {
                       onClick={handleSkip}
                       disabled={isCardBusy}
                     >
-                      Skip
+                      <span>Skip</span>
+                      <svg
+                        className="btn-skip-arrow"
+                        width="16"
+                        height="16"
+                        viewBox="0 0 18 18"
+                        fill="none"
+                        aria-hidden="true"
+                      >
+                        <path
+                          d="M3.5 9h10.5M10 4.75 14.25 9 10 13.25"
+                          stroke="currentColor"
+                          strokeWidth="2"
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                        />
+                      </svg>
                     </button>
                   )}
                 </div>

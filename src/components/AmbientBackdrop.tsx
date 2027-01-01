@@ -38,21 +38,21 @@ export function AmbientBackdrop({ activeState }: AmbientBackdropProps) {
 
       <div className="ambient-clouds">
         <div
-          className="ambient-cloud-pos ambient-cloud-pos--1"
+          className="ambient-cloud-pos"
           style={{ left: `${primaryLeftPct}%`, top: `${clouds.primary.y}px` }}
         >
           <svg
             className="ambient-cloud-svg"
-            width="92"
-            height="48"
-            viewBox="0 0 96 50"
+            width="108"
+            height="64"
+            viewBox="0 0 112 66"
             fill="none"
             xmlns="http://www.w3.org/2000/svg"
           >
             <path
-              d="M16 42h62a14 14 0 0 0 2-27.8A18 18 0 0 0 46 10a15 15 0 0 0-30 32Z"
-              fill="rgba(255, 253, 249, 0.36)"
-              stroke="rgba(214, 200, 180, 0.45)"
+              d="M24 52h62a14 14 0 0 0 2-27.8A18 18 0 0 0 54 20a15 15 0 0 0-30 32Z"
+              fill="rgba(255, 253, 249, 0.42)"
+              stroke="rgba(210, 196, 178, 0.42)"
               strokeWidth="1.5"
               strokeLinecap="round"
               strokeLinejoin="round"
@@ -61,7 +61,7 @@ export function AmbientBackdrop({ activeState }: AmbientBackdropProps) {
         </div>
 
         <div
-          className="ambient-cloud-pos ambient-cloud-pos--2"
+          className="ambient-cloud-pos"
           style={{
             left: `${secondaryLeftPct}%`,
             top: `${clouds.secondary.y}px`,
@@ -69,16 +69,16 @@ export function AmbientBackdrop({ activeState }: AmbientBackdropProps) {
         >
           <svg
             className="ambient-cloud-svg"
-            width="82"
-            height="44"
-            viewBox="0 0 86 46"
+            width="98"
+            height="58"
+            viewBox="0 0 102 60"
             fill="none"
             xmlns="http://www.w3.org/2000/svg"
           >
             <path
-              d="M14 38h56a12 12 0 0 0 1.8-23.8A15.5 15.5 0 0 0 42 11a13 13 0 0 0-28 27Z"
-              fill="rgba(255, 253, 249, 0.32)"
-              stroke="rgba(214, 200, 180, 0.42)"
+              d="M22 48h56a12 12 0 0 0 1.8-23.8A15.5 15.5 0 0 0 50 21a13 13 0 0 0-28 27Z"
+              fill="rgba(255, 253, 249, 0.36)"
+              stroke="rgba(210, 196, 178, 0.38)"
               strokeWidth="1.4"
               strokeLinecap="round"
               strokeLinejoin="round"
