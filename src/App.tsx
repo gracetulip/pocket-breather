@@ -209,23 +209,25 @@ export default function App() {
                   </span>
                 </div>
 
-                <div className="break-card-doodle-wrap">
-                  <CozyDoodle
-                    state={activeDraw.state}
-                    variant={pickDoodleVariant(activeDraw.card)}
-                    size={64}
-                    downgraded={activeDraw.isLowBatteryDowngraded}
-                  />
+                <div className="break-card-body">
+                  <div className="break-card-doodle-wrap">
+                    <CozyDoodle
+                      state={activeDraw.state}
+                      variant={pickDoodleVariant(activeDraw.card)}
+                      size={64}
+                      downgraded={activeDraw.isLowBatteryDowngraded}
+                    />
+                  </div>
+
+                  <p className="break-card-text">{activeDraw.card.text}</p>
+
+                  {solidarityWhisper && (
+                    <p className="break-card-solidarity">{solidarityWhisper}</p>
+                  )}
                 </div>
 
-                <p className="break-card-text">{activeDraw.card.text}</p>
-
-                {solidarityWhisper && (
-                  <p className="break-card-solidarity">{solidarityWhisper}</p>
-                )}
-
-                {canSkip && (
-                  <div className="break-card-actions break-card-actions--single">
+                <div className="break-card-actions break-card-actions--single">
+                  {canSkip && (
                     <button
                       type="button"
                       className="btn btn-skip"
@@ -234,8 +236,8 @@ export default function App() {
                     >
                       Skip
                     </button>
-                  </div>
-                )}
+                  )}
+                </div>
               </article>
 
               <button
