@@ -209,19 +209,28 @@ body {
   left: 50%;
   transform: translateX(-50%);
   width: min(560px, 100vw);
-  opacity: 0.48;
+  height: 120px;
+  background: transparent;
 }
 
-.ambient-cloud-track {
-  transition: transform 900ms var(--ease-soft);
+.ambient-cloud-pos {
+  position: absolute;
+  background: transparent;
+  transition: left 900ms var(--ease-soft), top 900ms var(--ease-soft);
 }
 
-.ambient-cloud--1 {
+.ambient-cloud-pos--1 {
   animation: cloud-sway 20s ease-in-out infinite;
 }
 
-.ambient-cloud--2 {
+.ambient-cloud-pos--2 {
   animation: cloud-sway 24s ease-in-out -8s infinite reverse;
+}
+
+.ambient-cloud-svg {
+  display: block;
+  background: transparent;
+  overflow: visible;
 }
 
 .ambient-horizon {
@@ -1169,10 +1178,10 @@ button {
 @keyframes cloud-sway {
   0%,
   100% {
-    transform: translate3d(0, 0, 0);
+    transform: translate(0, 0);
   }
   50% {
-    transform: translate3d(6px, -2px, 0);
+    transform: translate(6px, -2px);
   }
 }
 
@@ -1200,9 +1209,9 @@ button {
 
 @media (prefers-reduced-motion: reduce) {
   .ambient-orb,
-  .ambient-cloud-track,
-  .ambient-cloud--1,
-  .ambient-cloud--2,
+  .ambient-cloud-pos,
+  .ambient-cloud-pos--1,
+  .ambient-cloud-pos--2,
   .ambient-horizon path,
   .break-card,
   .break-card::before,
