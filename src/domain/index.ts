@@ -66,6 +66,11 @@ export {
   type ShuffleBagDrawResult,
 } from './shuffleBag'
 export {
+  computeSkyCloudPositions,
+  type CloudCoordinate,
+  type SkyCloudPositions,
+} from './skyClouds'
+export {
   SOFT_CUE_CADENCES,
   SOFT_CUE_CADENCE_MS,
   SOFT_CUE_STORAGE_KEY,
